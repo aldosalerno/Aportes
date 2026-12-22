@@ -58,7 +58,7 @@ public static class CatalogoProcesos
             "Jubilados",
             MenuAportes.Procesos,
             "aportes017",
-            "HAY QUE REVISAR; habrá cambios. Junta el Clarion Jubilados.exe con el aportes017: carga de cápitas en WebDB.Jubilados, después carga de judicializados si ANSES mandó el txt, listados Distribución filiales y Totales por filial en PDF, y actualización de SR. Replica Clarion salvo sUltAporte, que es siempre el período de la cápita (22/12/2026). Titular en la carga con cápita pasa de 20 (u otra) a 1; sin cápita, o no está en la carga y tiene vínculo principal, pasa de 1 a 20."),
+            "HAY QUE REVISAR; habrá cambios. Texto del 22/12/2026. Ahora es un solo proceso en lugar de dos programas: carga el archivo de cápitas del mes y, si ANSES lo mandó, el de judicializados (si no lo mandó, quedan los judicializados ya cargados para el período); saca los listados Distribución filiales y Totales por filial en PDF, y actualiza la situación de los jubilados. Queda en 1 (activo) quien figura con cápita. Queda en 20 (sin aportes) quien figura con cápita cero, y también quien tiene como afiliación principal la de jubilados y no figura en las cápitas ni en los judicializados cargados para el período. La familia recibe la misma situación. No se toca a los dados de baja ni a los que están en 30, 32, 50 o 52. Igual que los programas anteriores, salvo: el último aporte de la afiliación como jubilado, que antes, al crearla, era el mes en que se corría el proceso y ahora es siempre el período de la cápita; un CUIL repetido en judicializados, que antes detenía la carga y ahora se toma el primero y se sigue; y la consulta Cantidad por filial, que ya no está."),
         new(
             "036",
             "Vínculo de desempleo",
