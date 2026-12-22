@@ -1,0 +1,39 @@
+# Aportes — compose propio.
+# Puerto 8290: 8200 Deuda | 8210 SSS | 8211 Compensacion | 8220 API | 8230 BajaDDJJ
+#              8240 Empresas | 8250 Actas | 8260 RecaudacionCUIT | 8270 DDJJ931
+#              8280 AdmInspecciones
+# Test:  http://192.168.20.122:8290/Aportes/
+# Prod:  http://192.168.20.110:8290/Aportes/
+# Público: https://app.sanidad.org.ar/Aportes/
+#
+# Health interno (sin PathBase): http://IP:8290/health
+
+services:
+  sistemas-aportes:
+    image: sistemas-aportes:latest
+    container_name: sistemas-aportes
+    restart: unless-stopped
+    ports:
+      - "8290:8080"
+    env_file:
+      - .env.aportes
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      PathBase: /Aportes
+      OPENSSL_CONF: /etc/ssl/openssl-compat.cnf
+    volumes:
+      - storage_keys:/storage/keys
+    security_opt:
+      - apparmor=unconfined
+      - seccomp=unconfined
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  storage_keys:
+    external: true
+    name: rubend_storage_keys

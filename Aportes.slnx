@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Aportes.Web/Aportes.Web.csproj" />
+    <Project Path="src/Aportes.Aplicacion/Aportes.Aplicacion.csproj" />
+    <Project Path="src/Aportes.Datos/Aportes.Datos.csproj" />
+    <Project Path="src/Aportes.Dominio/Aportes.Dominio.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Aportes.Dominio.Tests/Aportes.Dominio.Tests.csproj" />
+  </Folder>
+  <Folder Name="/shared/">
+    <Project Path="../DeudaFiliales.Login/Sistemas.Data/Sistemas.Data.csproj" />
+    <Project Path="../DeudaFiliales.Login/Sistemas.UI.Shared/Sistemas.UI.Shared.csproj" />
+  </Folder>
+</Solution>

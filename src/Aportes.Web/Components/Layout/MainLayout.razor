@@ -1,0 +1,78 @@
+@inherits LayoutComponentBase
+@inject AuthenticationStateProvider Auth
+
+<MudThemeProvider Theme="SistemasTheme.DefaultTheme" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout Class="app-shell">
+    <MudAppBar Elevation="0" Class="app-bar">
+        @if (!string.IsNullOrWhiteSpace(_usuario))
+        {
+            <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start"
+                           OnClick="@(() => _menuAbierto = !_menuAbierto)" />
+        }
+        <div class="app-bar__marca">
+            <div class="app-bar__icono">
+                <MudIcon Icon="@Icons.Material.Filled.Payments" />
+            </div>
+            <div>
+                <MudText Typo="Typo.subtitle1" Class="app-bar__titulo">Aportes</MudText>
+                <MudText Typo="Typo.caption" Class="app-bar__sub">FATSA / OSPSA</MudText>
+            </div>
+        </div>
+        <MudSpacer />
+        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Class="app-bar__version">@AppVersion.Label</MudChip>
+        @if (!string.IsNullOrWhiteSpace(_usuario))
+        {
+            <div class="app-bar__usuario">
+                <MudAvatar Size="Size.Small" Color="Color.Secondary" Variant="Variant.Filled">@_inicial</MudAvatar>
+                <MudText Typo="Typo.body2">@_usuario</MudText>
+            </div>
+            <MudButton Href="auth/cerrar"
+                       Variant="Variant.Outlined"
+                       Color="Color.Inherit"
+                       Size="Size.Small"
+                       Class="app-bar__salir"
+                       StartIcon="@Icons.Material.Filled.Logout">
+                Salir
+            </MudButton>
+        }
+    </MudAppBar>
+    @if (!string.IsNullOrWhiteSpace(_usuario))
+    {
+        <MudDrawer @bind-Open="_menuAbierto" ClipMode="DrawerClipMode.Always" Elevation="1" Width="270px" Class="app-drawer">
+            <NavMenu />
+        </MudDrawer>
+    }
+    <MudMainContent Class="app-main">
+        <ContenidoApp MaxWidth="MaxWidth.False" ClaseContenedor="consulta-contenedor">
+            @Body
+        </ContenidoApp>
+        <PieNodo />
+    </MudMainContent>
+</MudLayout>
+
+@* Blazor la muestra cuando la página pierde la conexión por un error no controlado. *@
+<div id="blazor-error-ui">
+    Ocurrió un error y la página dejó de responder.
+    <a href="" class="reload">Recargar</a>
+    <a class="dismiss">✕</a>
+</div>
+
+@code {
+    private string? _usuario;
+    private string _inicial = "U";
+    private bool _menuAbierto = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var estado = await Auth.GetAuthenticationStateAsync();
+        _usuario = estado.User.FindFirst("nombre_completo")?.Value
+            ?? estado.User.Identity?.Name;
+        _inicial = string.IsNullOrWhiteSpace(_usuario)
+            ? "U"
+            : char.ToUpperInvariant(_usuario.Trim()[0]).ToString();
+    }
+}

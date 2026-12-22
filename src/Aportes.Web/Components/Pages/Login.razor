@@ -1,0 +1,25 @@
+@page "/"
+@layout EmptyLayout
+@attribute [AllowAnonymous]
+@inject CustomAuthStateProvider ProveedorAuth
+@inject NavigationManager Nav
+
+<PageTitle>Ingreso — Aportes</PageTitle>
+
+<MudThemeProvider Theme="SistemasTheme.DefaultTheme" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<SharedLogin NombreSistema="Aportes"
+             SistemaId="@SistemaIds.App"
+             MostrarEnlacesSecundarios="false" />
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        var estado = await ProveedorAuth.GetAuthenticationStateAsync();
+        if (estado.User.Identity?.IsAuthenticated == true)
+            Nav.NavigateTo("inicio", forceLoad: true);
+    }
+}

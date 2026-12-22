@@ -1,0 +1,19 @@
+{
+  "terminal.integrated.defaultProfile.windows": "PowerShell",
+  "dotnet.defaultSolution": "Aportes.slnx",
+  "dotnet.automaticallyCreateSolutionInWorkspace": false,
+  "explorer.compactFolders": false,
+  "files.exclude": {
+    "**/bin": true,
+    "**/obj": true,
+    "**/.vs": true,
+    "**/*.tar": true
+  },
+  "search.exclude": {
+    "**/bin": true,
+    "**/obj": true,
+    "**/.vs": true,
+    "**/*.tar": true
+  },
+  "dotnet.server.useOmnisharp": false
+}

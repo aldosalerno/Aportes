@@ -1,0 +1,40 @@
+@page "/inicio"
+@attribute [Authorize(Policy = PoliticasAutorizacion.Consulta)]
+
+<PageTitle>Aportes</PageTitle>
+
+<div class="consulta-page">
+    <header class="consulta-hero">
+        <div>
+            <MudText Typo="Typo.h5" Class="consulta-hero__titulo">Aportes</MudText>
+            <MudText Typo="Typo.body2" Class="consulta-hero__texto">
+                Cada proceso replica el Clarion tal cual, incluidos los hallazgos. Por defecto simula: no escribe en la base.
+            </MudText>
+        </div>
+    </header>
+
+    <MudGrid Spacing="3">
+        <MudItem xs="12" md="6">
+            <MudPaper Class="resultado-card pb-2" Elevation="0">
+                <MudText Typo="Typo.subtitle2" Class="filtro-card__titulo">Actualizaciones</MudText>
+                <MudList T="string" Dense="true">
+                    @foreach (var d in CatalogoProcesos.DelMenu(MenuAportes.Actualizaciones))
+                    {
+                        <MudListItem T="string" Href="@($"proceso/{d.Codigo}")" Text="@d.Nombre" />
+                    }
+                </MudList>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudPaper Class="resultado-card pb-2" Elevation="0">
+                <MudText Typo="Typo.subtitle2" Class="filtro-card__titulo">Procesos</MudText>
+                <MudList T="string" Dense="true">
+                    @foreach (var d in CatalogoProcesos.DelMenu(MenuAportes.Procesos))
+                    {
+                        <MudListItem T="string" Href="@($"proceso/{d.Codigo}")" Text="@d.Nombre" />
+                    }
+                </MudList>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+</div>

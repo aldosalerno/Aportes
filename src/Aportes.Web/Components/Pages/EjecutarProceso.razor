@@ -1,0 +1,404 @@
+@page "/proceso/{Codigo}"
+@attribute [Authorize(Policy = PoliticasAutorizacion.Consulta)]
+@implements IDisposable
+@inject IEnumerable<IProcesoAportes> Procesos
+@inject Microsoft.Extensions.Options.IOptions<AportesOptions> Opciones
+@inject ISnackbar Snackbar
+@inject IJSRuntime JS
+@inject ILogger<EjecutarProceso> Logger
+
+@*
+    Reemplaza a la consola: mismo ContextoEjecucion que armaba Aportes.Host.
+    · Solo simula (pedido del usuario): la web nunca escribe en la base.
+    · 009: período de corte (--corte). 034: SR 1 con primario común (--aplicar-sr1).
+    · 017: período de la cápita, txt de cápitas (obligatorio) y txt de judicializados (si ANSES lo mandó).
+      Los listados del Clarion Jubilados.exe salen en PDF.
+    Cerrar o recargar la pestaña mientras corre cancela el proceso: NavigationLock lo frena.
+*@
+
+<PageTitle>@Titulo — Aportes</PageTitle>
+
+<NavigationLock OnBeforeInternalNavigation="AntesDeNavegar" ConfirmExternalNavigation="_corriendo" />
+
+@if (_proceso is null)
+{
+    <MudAlert Severity="Severity.Error">No existe el proceso @Codigo.</MudAlert>
+    return;
+}
+
+<div class="consulta-page">
+    <header class="consulta-hero">
+        <div>
+            <MudText Typo="Typo.h5" Class="consulta-hero__titulo">@Titulo</MudText>
+            <MudText Typo="Typo.body2" Class="consulta-hero__texto">
+                Menú @_proceso.Definicion.Menu
+            </MudText>
+        </div>
+        @if (_inicio is not null)
+        {
+            <MudChip T="string" Variant="Variant.Outlined">
+                Inicio @_inicio.Value.ToString("HH:mm:ss")@(_fin is null ? "" : $" · Fin {_fin.Value:HH:mm:ss}")
+            </MudChip>
+        }
+    </header>
+
+    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">
+        <b>Texto de revisión (va a haber cambios).</b> @_proceso.Definicion.TextoRevision
+    </MudAlert>
+
+    <MudPaper Class="filtro-card" Elevation="0">
+        <MudText Typo="Typo.subtitle2" Class="filtro-card__titulo pa-0 mb-3">Parámetros</MudText>
+        <MudGrid Spacing="3">
+            @if (Es("009"))
+            {
+                <MudItem xs="12" sm="4">
+                    <MudTextField @bind-Value="_corte"
+                                  Label="Período de corte"
+                                  HelperText="@($"AAAAMM. Vacío = mes actual ({Periodo.De(ZonaHoraria.Ahora).Aaaamm}).")"
+                                  Variant="Variant.Outlined"
+                                  MaxLength="6"
+                                  Immediate="true"
+                                  Error="@(ErrorCorte is not null)"
+                                  ErrorText="@ErrorCorte"
+                                  Disabled="_corriendo" />
+                </MudItem>
+            }
+            @if (Es("017"))
+            {
+                <MudItem xs="12" sm="4">
+                    <MudTextField @bind-Value="_periodoCapita"
+                                  Label="Período de la cápita"
+                                  HelperText="AAAAMM. Obligatorio."
+                                  Variant="Variant.Outlined"
+                                  MaxLength="6"
+                                  Immediate="true"
+                                  Error="@(!string.IsNullOrWhiteSpace(_periodoCapita) && !PeriodoCapitaValido)"
+                                  ErrorText="Período inválido: AAAAMM."
+                                  Disabled="_corriendo" />
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <MudFileUpload T="IBrowserFile" FilesChanged="@(a => CargarTxtAsync(a, judicializados: false))" Disabled="_corriendo">
+                        <CustomContent>
+                            <MudButton Variant="Variant.Outlined" Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.UploadFile"
+                                       Disabled="@(_corriendo || _cargandoTxt)"
+                                       OnClick="@context.OpenFilePickerAsync">
+                                Elegir txt de cápitas
+                            </MudButton>
+                        </CustomContent>
+                    </MudFileUpload>
+                    <MudText Typo="Typo.body2" Class="consulta-hero__texto mt-1">
+                        @(_capitas is null ? "Falta el txt de cápitas." : $"{_capitasNombre} ({_capitas.Length:N0} bytes)")
+                    </MudText>
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <MudFileUpload T="IBrowserFile" FilesChanged="@(a => CargarTxtAsync(a, judicializados: true))" Disabled="_corriendo">
+                        <CustomContent>
+                            <MudButton Variant="Variant.Outlined" Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.UploadFile"
+                                       Disabled="@(_corriendo || _cargandoTxt)"
+                                       OnClick="@context.OpenFilePickerAsync">
+                                Elegir txt de judicializados
+                            </MudButton>
+                        </CustomContent>
+                    </MudFileUpload>
+                    <MudText Typo="Typo.body2" Class="consulta-hero__texto mt-1">
+                        @(_judicializados is null ? "Opcional: solo si ANSES mandó el archivo." : $"{_judicializadosNombre} ({_judicializados.Length:N0} bytes)")
+                    </MudText>
+                </MudItem>
+            }
+            @if (Es("034"))
+            {
+                <MudItem xs="12">
+                    <MudCheckBox T="bool" @bind-Value="_aplicarSr1" Color="Color.Primary" Disabled="_corriendo"
+                                 Label="SR 1 con primario común: incluir (equivale al Sí del Clarion; sin marcar, se omite)" />
+                </MudItem>
+            }
+            <MudItem xs="12">
+                <MudText Typo="Typo.body2" Class="consulta-hero__texto">
+                    Modo simulación: el proceso no escribe en la base.
+                </MudText>
+            </MudItem>
+        </MudGrid>
+        <div class="d-flex gap-3 mt-4 mb-3">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.PlayArrow"
+                       Disabled="@(_corriendo || ErrorCorte is not null || FaltanDatosJubilados)"
+                       OnClick="EjecutarAsync">
+                Simular
+            </MudButton>
+        </div>
+    </MudPaper>
+
+    @if (_corriendo)
+    {
+        <Procesando Texto="Simulando, aguarde por favor..."
+                    Detalle="No cierre ni recargue la pestaña: el proceso se cancela." />
+    }
+
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error">@_error</MudAlert>
+    }
+
+    @if (_resultado is { } r)
+    {
+        <MudPaper Class="resultado-card pa-4" Elevation="0">
+            <div class="d-flex flex-wrap align-center gap-2 mb-3">
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Filled" Color="Color.Info">
+                    Simulado: no se escribió
+                </MudChip>
+                <MudChip T="string" Size="Size.Small">Leídos @r.Leidos.ToString("N0")</MudChip>
+                <MudChip T="string" Size="Size.Small">Modificados @r.Modificados.ToString("N0")</MudChip>
+                <MudChip T="string" Size="Size.Small">Familiares @r.Familiares.ToString("N0")</MudChip>
+                <MudChip T="string" Size="Size.Small">Altas @r.Altas.ToString("N0")</MudChip>
+                <MudChip T="string" Size="Size.Small">Omitidos @r.Omitidos.ToString("N0")</MudChip>
+                <MudChip T="string" Size="Size.Small" Color="@(r.Errores > 0 ? Color.Error : Color.Default)">
+                    Errores @r.Errores.ToString("N0")
+                </MudChip>
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary">
+                    Casos en el listado @r.Casos.Count.ToString("N0")
+                </MudChip>
+                <MudSpacer />
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+                           StartIcon="@Icons.Material.Filled.Download"
+                           Disabled="_generando"
+                           OnClick="DescargarExcelAsync">
+                    @(_generando ? "Generando..." : "Descargar Excel")
+                </MudButton>
+                @if (r.Jubilados is not null)
+                {
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+                               StartIcon="@Icons.Material.Filled.PictureAsPdf"
+                               Disabled="_generando"
+                               OnClick="@(() => DescargarPdfAsync(totales: false))">
+                        Distribución filiales (PDF)
+                    </MudButton>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+                               StartIcon="@Icons.Material.Filled.PictureAsPdf"
+                               Disabled="_generando"
+                               OnClick="@(() => DescargarPdfAsync(totales: true))">
+                        Totales por filial (PDF)
+                    </MudButton>
+                }
+            </div>
+            @* Un solo nodo de texto: el registro puede tener miles de líneas. *@
+            <pre class="registro">@string.Join("\n", r.Lineas)</pre>
+        </MudPaper>
+    }
+</div>
+
+@code {
+    [Parameter] public string Codigo { get; set; } = string.Empty;
+
+    [CascadingParameter] private Task<AuthenticationState>? EstadoAuth { get; set; }
+
+    private readonly CancellationTokenSource _cts = new();
+    private IProcesoAportes? _proceso;
+    private string? _codigoCargado;
+    private string? _usuario;
+    private string? _corte;
+    private bool _aplicarSr1;
+    private string? _periodoCapita;
+    private byte[]? _capitas;
+    private string? _capitasNombre;
+    private byte[]? _judicializados;
+    private string? _judicializadosNombre;
+    private bool _cargandoTxt;
+    private bool _corriendo;
+    private bool _generando;
+    private string? _corteUsado;
+    private ResultadoProceso? _resultado;
+    private string? _error;
+    private DateTime? _inicio;
+    private DateTime? _fin;
+
+    private string Titulo => _proceso?.Definicion.Nombre ?? "Proceso";
+
+    private bool Es(string codigo) => _proceso?.Definicion.Codigo == codigo;
+
+    private string? ErrorCorte =>
+        string.IsNullOrWhiteSpace(_corte)
+        || (_corte.Trim() is { Length: 6 } t && t.All(char.IsDigit) && Periodo.Parsear(t) is not null)
+            ? null
+            : "Período inválido: AAAAMM.";
+
+    private bool PeriodoCapitaValido =>
+        _periodoCapita?.Trim() is { Length: 6 } t && t.All(char.IsDigit) && Periodo.Parsear(t) is not null;
+
+    private bool FaltanDatosJubilados =>
+        Es("017") && (!PeriodoCapitaValido || _capitas is null);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (EstadoAuth is null)
+            return;
+
+        var estado = await EstadoAuth;
+        _usuario = estado.User.Identity?.Name;
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Codigo == _codigoCargado)
+            return;
+
+        _codigoCargado = Codigo;
+        _proceso = Procesos.FirstOrDefault(p => p.Definicion.Codigo.Equals(Codigo, StringComparison.OrdinalIgnoreCase));
+        _corte = null;
+        _aplicarSr1 = string.Equals(Opciones.Value.Sr1ConPrimarioArt, "AplicarSiempre", StringComparison.OrdinalIgnoreCase);
+        _periodoCapita = null;
+        _capitas = null;
+        _capitasNombre = null;
+        _judicializados = null;
+        _judicializadosNombre = null;
+        _resultado = null;
+        _error = null;
+        _inicio = null;
+        _fin = null;
+    }
+
+    private async Task EjecutarAsync()
+    {
+        if (_proceso is null || _corriendo || ErrorCorte is not null || FaltanDatosJubilados)
+            return;
+
+        var ctx = new ContextoEjecucion
+        {
+            Hoy = ZonaHoraria.Ahora.Date,
+            Simular = true,
+            PeriodoCorte = Es("009") && !string.IsNullOrWhiteSpace(_corte) ? _corte.Trim() : null,
+            AplicarSr1ConPrimario = Es("034") && _aplicarSr1,
+            Jubilados = Es("017") ? new ArchivosJubilados(_periodoCapita!.Trim(), _capitas!, _judicializados) : null,
+            Usuario = _usuario,
+            CancellationToken = _cts.Token
+        };
+
+        _corriendo = true;
+        _resultado = null;
+        _error = null;
+        _inicio = ZonaHoraria.Ahora;
+        _fin = null;
+        // Mismo default que Proceso009: vacío = mes de la corrida.
+        _corteUsado = Es("009") ? ctx.PeriodoCorte ?? Periodo.De(ctx.Hoy).Aaaamm : null;
+
+        Logger.LogInformation("Proceso {Codigo} simulado por {Usuario}", _proceso.Definicion.Codigo, _usuario);
+
+        try
+        {
+            var proceso = _proceso;
+            _resultado = await Task.Run(() => proceso.EjecutarAsync(ctx));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error en el proceso {Codigo}", _proceso.Definicion.Codigo);
+            _error = "Error: " + ex.Message;
+        }
+        finally
+        {
+            _corriendo = false;
+            _fin = ZonaHoraria.Ahora;
+        }
+    }
+
+    /// <summary>017: guarda el txt elegido. Se lee recién al simular, junto con la filial de cada CUIL.</summary>
+    private async Task CargarTxtAsync(IBrowserFile? archivo, bool judicializados)
+    {
+        if (archivo is null)
+            return;
+
+        _cargandoTxt = true;
+        try
+        {
+            using var ms = new MemoryStream();
+            await archivo.OpenReadStream(maxAllowedSize: 50L * 1024 * 1024, _cts.Token).CopyToAsync(ms, _cts.Token);
+            if (judicializados)
+            {
+                _judicializados = ms.ToArray();
+                _judicializadosNombre = archivo.Name;
+            }
+            else
+            {
+                _capitas = ms.ToArray();
+                _capitasNombre = archivo.Name;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "No se pudo leer el txt de jubilados");
+            Snackbar.Add("No se pudo leer el archivo: " + ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _cargandoTxt = false;
+        }
+    }
+
+    private async Task DescargarExcelAsync()
+    {
+        if (_resultado is not { } r || _inicio is not { } inicio || _generando)
+            return;
+
+        _generando = true;
+        try
+        {
+            var bytes = await Task.Run(() => ListadoExcel.Generar(r, inicio, _corteUsado));
+            using var stream = new MemoryStream(bytes);
+            using var referencia = new DotNetStreamReference(stream);
+            await JS.InvokeVoidAsync("aportesDescargar", $"{r.Nombre} - simulación {inicio:yyyy-MM-dd HHmm}.xlsx", referencia);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error al generar el Excel del proceso {Codigo}", r.Codigo);
+            Snackbar.Add("No se pudo generar el Excel: " + ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _generando = false;
+        }
+    }
+
+    /// <summary>017: los dos listados del Clarion Jubilados.exe.</summary>
+    private async Task DescargarPdfAsync(bool totales)
+    {
+        if (_resultado is not { Jubilados: { } listado } r || _generando)
+            return;
+
+        _generando = true;
+        try
+        {
+            var bytes = await Task.Run(() => totales
+                ? ListadoJubiladosPdf.TotalesPorFilial(listado, r.Simulado)
+                : ListadoJubiladosPdf.DistribucionFiliales(listado, r.Simulado));
+            using var stream = new MemoryStream(bytes);
+            using var referencia = new DotNetStreamReference(stream);
+            var nombre = (totales ? "Totales por filial" : "Distribución filiales") + $" - jubilados {listado.Periodo}.pdf";
+            await JS.InvokeVoidAsync("aportesDescargar", nombre, referencia);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error al generar el PDF de jubilados");
+            Snackbar.Add("No se pudo generar el PDF: " + ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _generando = false;
+        }
+    }
+
+    private void AntesDeNavegar(LocationChangingContext contexto)
+    {
+        if (!_corriendo)
+            return;
+
+        contexto.PreventNavigation();
+        Snackbar.Add("Hay un proceso en curso. Esperar a que termine.", Severity.Warning);
+    }
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+    }
+}

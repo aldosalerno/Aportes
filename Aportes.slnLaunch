@@ -1,0 +1,17 @@
+{
+  "compatibility": "VisualStudio17",
+  "versions": {
+    "vs": "17.0"
+  },
+  "configurations": [
+    {
+      "name": "Aportes.Web",
+      "projects": [
+        {
+          "path": "src\\Aportes.Web\\Aportes.Web.csproj",
+          "action": "Start"
+        }
+      ]
+    }
+  ]
+}

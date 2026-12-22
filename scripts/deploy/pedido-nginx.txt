@@ -1,0 +1,16 @@
+Hola Nacho, ¿me agregás una location nueva en el nginx de app.sanidad.org.ar? Tiene que verse desde internet.
+
+location /Aportes/ {
+    proxy_pass http://192.168.20.110:8290/Aportes/;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 1h;
+    proxy_buffering off;
+}
+
+Es una app Blazor y se sirve sola bajo /Aportes, así que el prefijo va tal cual en el proxy_pass.
+Para probar, https://app.sanidad.org.ar/Aportes/health tiene que dar 200. Gracias.

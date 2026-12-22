@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Aportes.Dominio</RootNamespace>
+    <AssemblyName>Aportes.Dominio</AssemblyName>
+  </PropertyGroup>
+</Project>

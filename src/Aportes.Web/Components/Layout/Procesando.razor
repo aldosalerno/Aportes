@@ -1,0 +1,21 @@
+@*
+    Aviso de proceso en curso, igual que en AdmInspecciones: recuadro con indicador
+    giratorio, texto y barra animada.
+*@
+
+<MudAlert Severity="Severity.Info" Icon="@Icons.Material.Filled.HourglassTop" Class="my-2 procesando">
+    <div class="d-flex align-center gap-3">
+        <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Small" />
+        <MudText Typo="Typo.body1"><b>@Texto</b></MudText>
+    </div>
+    @if (!string.IsNullOrEmpty(Detalle))
+    {
+        <MudText Typo="Typo.body2" Class="mt-1" Style="white-space:pre-line">@Detalle</MudText>
+    }
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mt-2" />
+</MudAlert>
+
+@code {
+    [Parameter] public string Texto { get; set; } = "Procesando, aguarde por favor...";
+    [Parameter] public string? Detalle { get; set; }
+}

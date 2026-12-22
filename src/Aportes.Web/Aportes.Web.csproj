@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <Version>0.2.4</Version>
+    <InformationalVersion>0.2.4</InformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Aportes.Aplicacion\Aportes.Aplicacion.csproj" />
+    <ProjectReference Include="..\Aportes.Datos\Aportes.Datos.csproj" />
+    <ProjectReference Include="..\Aportes.Dominio\Aportes.Dominio.csproj" />
+    <ProjectReference Include="..\..\..\DeudaFiliales.Login\Sistemas.Data\Sistemas.Data.csproj" />
+    <ProjectReference Include="..\..\..\DeudaFiliales.Login\Sistemas.UI.Shared\Sistemas.UI.Shared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ClosedXML" Version="0.105.0" />
+    <PackageReference Include="MudBlazor" Version="9.5.0" />
+    <PackageReference Include="QuestPDF" Version="2024.12.3" />
+    <PackageReference Include="System.Data.Odbc" Version="9.0.4" />
+  </ItemGroup>
+
+</Project>

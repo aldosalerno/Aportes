@@ -1,0 +1,30 @@
+## .NET / Visual Studio
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+*.rsuser
+*.DotSettings.user
+
+## Local secrets
+**/appsettings.Development.json
+**/appsettings.*.local.json
+.env
+
+## Llaves de DataProtection generadas en desarrollo (en prod van en /storage/keys)
+Keys/
+
+## Datos reales de afiliados (decisión de Aldo, 22/12/2026): quedan en disco, no en git
+Archivos/
+docs/**/*.xlsx
+
+## Imagen Docker exportada por Publicar.ps1
+*.tar
+
+## OS
+Thumbs.db
+Desktop.ini
+.DS_Store

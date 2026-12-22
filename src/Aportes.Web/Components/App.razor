@@ -1,0 +1,37 @@
+@inject IWebHostEnvironment Entorno
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <base href="@($"{HttpContext?.Request.PathBase}/")" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
+    <link href="_content/Sistemas.UI.Shared/app.css" rel="stylesheet" />
+    <link href="_content/Sistemas.UI.Shared/Sistemas.UI.Shared.bundle.scp.css" rel="stylesheet" />
+    <link href="_content/Sistemas.UI.Shared/lib/fonts/fonts-local.css" rel="stylesheet" />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <HeadOutlet />
+</head>
+<body>
+    <Routes @rendermode="InteractiveServer" />
+    @if (Entorno.IsDevelopment())
+    {
+        <script src="@Assets["_framework/blazor.web.js"]"></script>
+    }
+    else
+    {
+        @* El nginx publicado no deja pasar el WebSocket: en producción se va directo a
+           long polling (4 = HttpTransportType.LongPolling), como AdmInspecciones. *@
+        <script src="@Assets["_framework/blazor.web.js"]" autostart="false"></script>
+        <script>
+            Blazor.start({ circuit: { configureSignalR: b => b.withUrl("_blazor", { transport: 4 }) } });
+        </script>
+    }
+    <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+    <script src="@Assets["js/descargar.js"]"></script>
+</body>
+</html>
+
+@code {
+    [CascadingParameter] public HttpContext? HttpContext { get; set; }
+}

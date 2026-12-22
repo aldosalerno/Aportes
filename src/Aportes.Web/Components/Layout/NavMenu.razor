@@ -1,0 +1,22 @@
+@*
+    Menú lateral con los dos menús del Clarion (Actualizaciones y Procesos), en el orden
+    de CatalogoProcesos. Sin barra inicial en los Href: con PathBase el <base href>
+    resuelve (CLAUDE.md §12).
+*@
+<MudNavMenu>
+    <MudNavLink Href="inicio" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">Inicio</MudNavLink>
+
+    <MudNavGroup Title="Actualizaciones" Icon="@Icons.Material.Filled.Sync" Expanded="true">
+        @foreach (var d in CatalogoProcesos.DelMenu(MenuAportes.Actualizaciones))
+        {
+            <MudNavLink Href="@($"proceso/{d.Codigo}")" Match="NavLinkMatch.All">@d.Nombre</MudNavLink>
+        }
+    </MudNavGroup>
+
+    <MudNavGroup Title="Procesos" Icon="@Icons.Material.Filled.Settings" Expanded="true">
+        @foreach (var d in CatalogoProcesos.DelMenu(MenuAportes.Procesos))
+        {
+            <MudNavLink Href="@($"proceso/{d.Codigo}")" Match="NavLinkMatch.All">@d.Nombre</MudNavLink>
+        }
+    </MudNavGroup>
+</MudNavMenu>

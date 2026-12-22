@@ -1,0 +1,237 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1295" width="1000" height="1295">
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <style>
+      text { font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; fill: #1f2937; }
+      .b { font-weight: 700; }
+      .s { font-size: 11.5px; fill: #475569; }
+      .h { font-size: 13.5px; font-weight: 700; fill: #ffffff; }
+      .l { font-size: 12px; font-weight: 700; fill: #9a3412; }
+      .r { font-size: 12px; }
+      .rb { font-size: 12.5px; font-weight: 700; fill: #00625f; }
+      .m { font-size: 12px; font-weight: 700; fill: #b45309; }
+      .c { stroke: #475569; stroke-width: 1.5; fill: none; marker-end: url(#f); }
+      .paso { fill: #E8F1F8; stroke: #005596; stroke-width: 1.5; }
+      .preg { fill: #FFF7E0; stroke: #C48A00; stroke-width: 1.5; }
+      .res { fill: #E0F4F3; stroke: #00A19D; stroke-width: 1.5; }
+      .nada { fill: #F1F5F9; stroke: #94A3B8; stroke-width: 1.2; }
+      .banda { fill: #002d52; }
+    </style>
+  </defs>
+
+  <!-- Antes, una sola vez -->
+  <rect x="200" y="10" width="600" height="52" rx="8" class="nada" stroke-dasharray="6 4"/>
+  <text x="500" y="31" text-anchor="middle" class="b">Antes, una sola vez (lo hace Sistemas)</text>
+  <text x="500" y="50" text-anchor="middle">Copia de Salida y borrado de los aportes de más de 10 años</text>
+  <line x1="500" y1="62" x2="500" y2="84" class="c"/>
+
+  <!-- 1. Aportes vigentes -->
+  <rect x="130" y="86" width="740" height="56" rx="8" class="paso"/>
+  <text x="500" y="108" text-anchor="middle" class="b">1. Lee de Salida los aportes vigentes (período + 3 meses alcanza o supera el mes en curso)</text>
+  <text x="500" y="128" text-anchor="middle">No cuentan los de una ART (PadronArt) ni los de personal doméstico (concepto O02)</text>
+  <line x1="500" y1="142" x2="500" y2="163" class="c"/>
+
+  <!-- 2. Para cada titular -->
+  <rect x="390" y="165" width="220" height="36" rx="8" class="paso"/>
+  <text x="500" y="188" text-anchor="middle" class="b">2. Para cada titular</text>
+  <line x1="500" y1="201" x2="500" y2="223" class="c"/>
+
+  <!-- Intocables -->
+  <rect x="355" y="225" width="290" height="44" rx="8" class="preg"/>
+  <text x="500" y="252" text-anchor="middle">¿Su CUIL está en Intocables?</text>
+  <line x1="645" y1="247" x2="698" y2="247" class="c"/>
+  <text x="671" y="240" text-anchor="middle" class="l">sí</text>
+  <rect x="700" y="232" width="120" height="30" rx="15" class="nada"/>
+  <text x="760" y="252" text-anchor="middle" class="s">No se toca</text>
+  <line x1="500" y1="269" x2="500" y2="293" class="c"/>
+  <text x="510" y="285" class="l">no</text>
+
+  <!-- ¿Tiene empleador principal? -->
+  <rect x="355" y="295" width="290" height="44" rx="8" class="preg"/>
+  <text x="500" y="322" text-anchor="middle">¿Tiene empleador principal?</text>
+  <path d="M355,317 H185 V363" class="c"/>
+  <text x="270" y="309" text-anchor="middle" class="l">sí</text>
+  <path d="M645,317 H825 V363" class="c"/>
+  <text x="735" y="309" text-anchor="middle" class="l">no</text>
+
+  <!-- Bandas de las dos partes -->
+  <rect x="40" y="365" width="290" height="32" rx="6" class="banda"/>
+  <text x="185" y="386" text-anchor="middle" class="h">PARTE 1 · Con empleador principal</text>
+  <rect x="660" y="365" width="330" height="32" rx="6" class="banda"/>
+  <text x="825" y="386" text-anchor="middle" class="h">PARTE 2 · Sin empleador principal</text>
+
+  <!-- ===== PARTE 1 ===== -->
+  <line x1="185" y1="397" x2="185" y2="413" class="c"/>
+
+  <!-- CUIT protegido -->
+  <rect x="40" y="415" width="290" height="66" rx="8" class="preg"/>
+  <text x="185" y="436" text-anchor="middle">¿El principal es un CUIT protegido?</text>
+  <text x="185" y="454" text-anchor="middle" class="s">(jubilados, monotributo, adherentes,</text>
+  <text x="185" y="470" text-anchor="middle" class="s">domésticas o desempleo)</text>
+  <line x1="330" y1="448" x2="370" y2="448" class="c"/>
+  <text x="350" y="441" text-anchor="middle" class="l">sí</text>
+  <rect x="372" y="433" width="110" height="30" rx="15" class="nada"/>
+  <text x="427" y="453" text-anchor="middle" class="s">No se toca</text>
+  <line x1="185" y1="481" x2="185" y2="503" class="c"/>
+  <text x="195" y="497" class="l">no</text>
+
+  <!-- Situación de la Parte 1 -->
+  <rect x="40" y="505" width="290" height="50" rx="8" class="preg"/>
+  <text x="185" y="526" text-anchor="middle">¿Está en situación 1, 2, 3, 20,</text>
+  <text x="185" y="544" text-anchor="middle">21, 25, 27, 60 o 61?</text>
+  <line x1="330" y1="530" x2="370" y2="530" class="c"/>
+  <text x="350" y="523" text-anchor="middle" class="l">no</text>
+  <rect x="372" y="515" width="110" height="30" rx="15" class="nada"/>
+  <text x="427" y="535" text-anchor="middle" class="s">No se toca</text>
+  <line x1="185" y1="555" x2="185" y2="577" class="c"/>
+  <text x="195" y="571" class="l">sí</text>
+
+  <!-- ¿Algún aporte vigente? -->
+  <rect x="40" y="579" width="290" height="44" rx="8" class="preg"/>
+  <text x="185" y="606" text-anchor="middle">¿Tiene algún aporte vigente?</text>
+  <line x1="330" y1="601" x2="370" y2="601" class="c"/>
+  <text x="350" y="594" text-anchor="middle" class="l">no</text>
+  <rect x="372" y="560" width="272" height="96" rx="8" class="res"/>
+  <text x="382" y="579" class="rb">1A · Sin aporte vigente</text>
+  <text x="382" y="597" class="r">1 y 20 pasan a 20</text>
+  <text x="382" y="613" class="r">21: si la fecha tope venció, pasa a 20</text>
+  <text x="382" y="629" class="r">2, 3, 25 y 27 pasan a 25</text>
+  <text x="382" y="645" class="r">60 y 61: clase 11 a 60; otra a 20 (*)</text>
+  <line x1="185" y1="623" x2="185" y2="668" class="c"/>
+  <text x="195" y="650" class="l">sí</text>
+
+  <!-- ¿El más nuevo es de un empleador? -->
+  <rect x="40" y="670" width="290" height="54" rx="8" class="preg"/>
+  <text x="185" y="692" text-anchor="middle">¿El aporte vigente más nuevo</text>
+  <text x="185" y="710" text-anchor="middle">es de un empleador?</text>
+  <line x1="185" y1="724" x2="185" y2="778" class="c"/>
+  <text x="195" y="755" class="l">sí</text>
+  <line x1="330" y1="697" x2="468" y2="697" class="c"/>
+  <text x="399" y="689" text-anchor="middle" class="l">no: es monotributo</text>
+
+  <!-- ¿Además aporte de un empleador? -->
+  <rect x="470" y="670" width="300" height="54" rx="8" class="preg"/>
+  <text x="620" y="692" text-anchor="middle">¿Tiene además aporte vigente</text>
+  <text x="620" y="710" text-anchor="middle">de un empleador?</text>
+  <line x1="512" y1="724" x2="512" y2="868" class="c"/>
+  <text x="522" y="800" class="l">no</text>
+  <path d="M770,697 H805 V778" class="c"/>
+  <text x="815" y="742" class="l">sí</text>
+
+  <!-- Padrón (empleador) -->
+  <rect x="40" y="780" width="290" height="50" rx="8" class="preg"/>
+  <text x="185" y="801" text-anchor="middle">¿El empleador elegido</text>
+  <text x="185" y="819" text-anchor="middle">está en el padrón?</text>
+  <line x1="102" y1="830" x2="102" y2="868" class="c"/>
+  <text x="112" y="853" class="l">sí</text>
+  <line x1="297" y1="830" x2="297" y2="868" class="c"/>
+  <text x="307" y="853" class="l">no</text>
+
+  <!-- Padrón (monotributo + empleador) -->
+  <rect x="655" y="780" width="300" height="50" rx="8" class="preg"/>
+  <text x="805" y="801" text-anchor="middle">¿Ese empleador</text>
+  <text x="805" y="819" text-anchor="middle">está en el padrón?</text>
+  <line x1="707" y1="830" x2="707" y2="868" class="c"/>
+  <text x="717" y="853" class="l">sí</text>
+  <line x1="902" y1="830" x2="902" y2="868" class="c"/>
+  <text x="912" y="853" class="l">no</text>
+
+  <!-- Resultados de la Parte 1 -->
+  <rect x="10" y="870" width="185" height="140" rx="8" class="res"/>
+  <text x="18" y="890" class="rb">1B1 · En el padrón</text>
+  <text x="18" y="908" class="r">1, 20 y 21 pasan a 1</text>
+  <text x="18" y="924" class="r">2, 3, 25 y 27 pasan a 2</text>
+  <text x="18" y="940" class="r">60 y 61: clase 11, a 61;</text>
+  <text x="18" y="956" class="r">otra clase, a 1 (*)</text>
+
+  <rect x="205" y="870" width="185" height="140" rx="8" class="res"/>
+  <text x="213" y="890" class="rb">1B2 · Fuera del padrón</text>
+  <text x="213" y="908" class="r">1 y 20 pasan a 20</text>
+  <text x="213" y="924" class="r">21: si la fecha tope venció,</text>
+  <text x="213" y="940" class="r">pasa a 20</text>
+  <text x="213" y="956" class="r">2, 3, 25 y 27 quedan igual</text>
+  <text x="213" y="972" class="r">60 y 61 pasan a 60 (*)</text>
+
+  <rect x="420" y="870" width="185" height="140" rx="8" class="res"/>
+  <text x="428" y="890" class="rb">1C1 · Solo monotributo</text>
+  <text x="428" y="908" class="r">1 y 20 pasan a 20</text>
+  <text x="428" y="924" class="r">21: tope vencida, a 20</text>
+  <text x="428" y="940" class="r">2 y 3 pasan a 25</text>
+  <text x="428" y="956" class="r">25 y 27 quedan igual</text>
+  <text x="428" y="972" class="r">60 y 61: clase 11, a 61;</text>
+  <text x="428" y="988" class="r">otra clase, a 20 (*)</text>
+
+  <rect x="615" y="870" width="185" height="140" rx="8" class="res"/>
+  <text x="623" y="890" class="rb">1C1 · Con otro aporte</text>
+  <text x="623" y="906" class="s">(empleador en el padrón)</text>
+  <text x="623" y="924" class="r">1, 20 y 21 pasan a 1</text>
+  <text x="623" y="940" class="r">2, 3, 25 y 27 pasan a 2</text>
+  <text x="623" y="956" class="r">60 y 61: clase 11, a 61;</text>
+  <text x="623" y="972" class="r">otra clase, a 1 (*)</text>
+  <text x="623" y="988" class="s">Igual que 1B1</text>
+
+  <rect x="810" y="870" width="185" height="140" rx="8" class="res"/>
+  <text x="818" y="890" class="rb">1C2 · Con otro aporte</text>
+  <text x="818" y="906" class="s">(empleador fuera del padrón)</text>
+  <text x="818" y="924" class="r">Igual que 1B2:</text>
+  <text x="818" y="940" class="r">1 y 20 pasan a 20</text>
+  <text x="818" y="956" class="r">21: tope vencida, a 20</text>
+  <text x="818" y="972" class="r">2, 3, 25 y 27 quedan igual</text>
+  <text x="818" y="988" class="r">60 y 61 pasan a 60 (*)</text>
+
+  <!-- ===== PARTE 2 ===== -->
+  <line x1="790" y1="397" x2="790" y2="411" class="c"/>
+  <rect x="680" y="413" width="220" height="44" rx="8" class="preg"/>
+  <text x="790" y="432" text-anchor="middle">¿Está en situación</text>
+  <text x="790" y="449" text-anchor="middle">2, 3, 25 o 27?</text>
+  <line x1="900" y1="435" x2="916" y2="435" class="c"/>
+  <text x="954" y="413" text-anchor="middle" class="l">no</text>
+  <rect x="918" y="420" width="72" height="30" rx="15" class="nada"/>
+  <text x="954" y="439" text-anchor="middle" class="s">No se toca</text>
+  <line x1="790" y1="457" x2="790" y2="481" class="c"/>
+  <text x="800" y="474" class="l">sí</text>
+
+  <rect x="680" y="483" width="220" height="50" rx="8" class="preg"/>
+  <text x="790" y="504" text-anchor="middle">¿Tiene aporte vigente</text>
+  <text x="790" y="521" text-anchor="middle">de un empleador?</text>
+  <line x1="740" y1="533" x2="740" y2="563" class="c"/>
+  <text x="750" y="552" class="l">sí</text>
+  <path d="M900,508 H907 V563" class="c"/>
+  <text x="917" y="540" class="l">no</text>
+
+  <rect x="665" y="565" width="150" height="50" rx="8" class="res"/>
+  <text x="740" y="586" text-anchor="middle" class="rb">2A</text>
+  <text x="740" y="604" text-anchor="middle" class="r">Pasa a 2</text>
+  <rect x="830" y="565" width="155" height="50" rx="8" class="res"/>
+  <text x="907" y="586" text-anchor="middle" class="rb">2B</text>
+  <text x="907" y="604" text-anchor="middle" class="r">Pasa a 25</text>
+  <text x="665" y="636" class="s">El monotributo no cuenta (consulta C9)</text>
+
+  <!-- 3. Fecha tope y familiares -->
+  <line x1="500" y1="1012" x2="500" y2="1040" class="c"/>
+  <rect x="90" y="1042" width="820" height="74" rx="8" class="paso"/>
+  <text x="500" y="1064" text-anchor="middle" class="b">3. Si el titular cambió (cualquier caso de la Parte 1 o de la Parte 2)</text>
+  <text x="500" y="1083" text-anchor="middle">Si queda en 1, 2, 20 o 25, se le borra la fecha tope (aunque el caso diga "queda igual").</text>
+  <text x="500" y="1101" text-anchor="middle">Sus familiares quedan con la misma situación y fecha tope que el titular (salvo 30, 32, 50 y 52, que no se tocan).</text>
+  <line x1="500" y1="1116" x2="500" y2="1138" class="c"/>
+
+  <!-- 4. Listado -->
+  <rect x="90" y="1140" width="820" height="92" rx="8" class="paso"/>
+  <text x="500" y="1161" text-anchor="middle" class="b">4. Listado en Excel</text>
+  <text x="500" y="1179" text-anchor="middle">Por cada afiliado: caso, de qué situación a cuál, empleador y período.</text>
+  <text x="500" y="1197" text-anchor="middle">Los casos para verificar a mano quedan marcados. Por ahora solo simula: no graba.</text>
+  <text x="500" y="1217" text-anchor="middle" class="m">(*) Un titular en 60 o 61 que no es clase 11 siempre se marca para verificar a mano: no debería pasar.</text>
+
+  <!-- Referencias -->
+  <rect x="90" y="1250" width="22" height="14" rx="3" class="paso"/>
+  <text x="118" y="1262" class="s">Paso</text>
+  <rect x="165" y="1250" width="22" height="14" rx="3" class="preg"/>
+  <text x="193" y="1262" class="s">Pregunta</text>
+  <rect x="262" y="1250" width="22" height="14" rx="3" class="res"/>
+  <text x="290" y="1262" class="s">Resultado</text>
+  <rect x="363" y="1250" width="22" height="14" rx="7" class="nada"/>
+  <text x="391" y="1262" class="s">No se toca</text>
+  <text x="90" y="1284" class="s">Titulares que nunca se tocan: situaciones 16 a 19, 30, 32, 40 a 45, 50, 52 y mayores a 100. "Vigente" = período + 3 meses alcanza o supera el mes en curso.</text>
+</svg>
