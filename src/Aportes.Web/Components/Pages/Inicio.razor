@@ -31,6 +31,14 @@
                 <MudList T="string" Dense="true">
                     @foreach (var d in CatalogoProcesos.DelMenu(MenuAportes.Procesos))
                     {
+                        if (CatalogoProcesos.EsPasoJubilados(d.Codigo))
+                        {
+                            if (d.Codigo == CatalogoProcesos.PasosJubilados[0].Codigo)
+                            {
+                                <MudListItem T="string" Href="jubilados" Text="Jubilados" />
+                            }
+                            continue;
+                        }
                         <MudListItem T="string" Href="@($"proceso/{d.Codigo}")" Text="@d.Nombre" />
                     }
                 </MudList>

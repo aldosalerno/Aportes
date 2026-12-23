@@ -16,6 +16,15 @@
     <MudNavGroup Title="Procesos" Icon="@Icons.Material.Filled.Settings" Expanded="true">
         @foreach (var d in CatalogoProcesos.DelMenu(MenuAportes.Procesos))
         {
+            @* Jubilados: una sola entrada; los cuatro pasos se eligen en su pantalla. *@
+            if (CatalogoProcesos.EsPasoJubilados(d.Codigo))
+            {
+                if (d.Codigo == CatalogoProcesos.PasosJubilados[0].Codigo)
+                {
+                    <MudNavLink Href="jubilados" Match="NavLinkMatch.Prefix">Jubilados</MudNavLink>
+                }
+                continue;
+            }
             <MudNavLink Href="@($"proceso/{d.Codigo}")" Match="NavLinkMatch.All">@d.Nombre</MudNavLink>
         }
     </MudNavGroup>

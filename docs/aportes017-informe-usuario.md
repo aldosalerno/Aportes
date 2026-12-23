@@ -2,7 +2,7 @@
 
 FATSA - OSPSA - Área de Sistemas · 23/12/2026
 
-Este informe cuenta cómo funciona "Jubilados" en el sistema nuevo. Como en el sistema anterior, son cuatro opciones separadas, que se corren en este orden y cada una cuando corresponde.
+Este informe cuenta cómo funciona "Jubilados" en el sistema nuevo. Como en el sistema anterior, son cuatro pasos separados, que se corren en este orden y cada uno cuando corresponde.
 
 1. **Carga de cápitas:** cuando ANSES manda el archivo de cápitas.
 2. **Carga de judicializados:** solo si ANSES manda el archivo de judicializados.
@@ -13,16 +13,18 @@ Los cambios respecto del sistema anterior están al final, en "Qué cambió resp
 
 Por ahora todo **simula**: muestra qué haría, pero **no graba nada** en la base de datos. Por eso, mientras tanto, la actualización y los listados trabajan con las cápitas y los judicializados que ya están cargados con el sistema anterior.
 
-## Dónde está y qué pide cada opción
+## Dónde está y qué pide cada paso
 
-Las cuatro están en el menú **Procesos**. Todas piden el **período de la cápita**: año y mes juntos, por ejemplo `202612` para diciembre de 2026.
+En el menú **Procesos** hay una sola opción, **Jubilados**. Al entrar se abre el primer paso, y arriba de la pantalla están los botones de los cuatro pasos para pasar de uno a otro: **1. Carga de cápitas**, **2. Carga de judicializados**, **3. Actualización** y **4. Listados**.
 
-| Opción | Qué más pide |
+Todos piden el **período de la cápita**: año y mes juntos, por ejemplo `202612` para diciembre de 2026. Al cambiar de paso, el período escrito se mantiene.
+
+| Paso | Qué más pide |
 |---|---|
-| **Jubilados: carga de cápitas** | El archivo de cápitas, con el botón **Elegir txt de cápitas**. |
-| **Jubilados: carga de judicializados** | El archivo de judicializados, con el botón **Elegir txt de judicializados**. |
-| **Jubilados: actualización** | Nada más. |
-| **Jubilados: listados** | Nada más. |
+| **1. Carga de cápitas** | El archivo de cápitas, con el botón **Elegir txt de cápitas**. |
+| **2. Carga de judicializados** | El archivo de judicializados, con el botón **Elegir txt de judicializados**. |
+| **3. Actualización** | Nada más. |
+| **4. Listados** | Nada más. |
 
 Hasta que esté todo lo que pide, el botón **Simular** no se habilita. Debajo del botón del archivo aparece el nombre del archivo elegido.
 
@@ -36,7 +38,7 @@ Al terminar informa cuántos renglones leyó (titulares y familiares) y el total
 
 Se corre **solo cuando ANSES manda el archivo**, después de la carga de cápitas. Cada renglón es un titular; el importe del concepto es la cápita. La filial se asigna igual que en las cápitas.
 
-Al terminar informa cuántos renglones leyó y el total. Cuando grabe de verdad, reemplazará los judicializados de ese período. Si ANSES no manda el archivo, esta opción no se corre y no se asume nada sobre los judicializados.
+Al terminar informa cuántos renglones leyó y el total. Cuando grabe de verdad, reemplazará los judicializados de ese período. Si ANSES no manda el archivo, este paso no se corre y no se asume nada sobre los judicializados.
 
 ## Renglones que no se toman
 
@@ -82,7 +84,7 @@ Esto último **no se ve en ninguna parte de la simulación**: ni en pantalla ni 
 
 ## 4. Listados
 
-Con lo cargado para el período (cápitas y judicializados), saca los dos listados. Al terminar aparecen los botones **Distribución filiales (PDF)** y **Totales por filial (PDF)**; cada listado se arma al apretar su botón. Llevan el título "LIQUIDACION DE CAPITAS DE JUBILADOS" con el período. Esta opción no cambia nada. Si el período no tiene nada cargado, avisa y no salen los listados.
+Con lo cargado para el período (cápitas y judicializados), saca los dos listados. Al terminar aparecen los botones **Distribución filiales (PDF)** y **Totales por filial (PDF)**; cada listado se arma al apretar su botón. Llevan el título "LIQUIDACION DE CAPITAS DE JUBILADOS" con el período. Este paso no cambia nada. Si el período no tiene nada cargado, avisa y no salen los listados.
 
 | Listado | Qué muestra |
 |---|---|

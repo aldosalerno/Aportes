@@ -104,4 +104,19 @@ public static class CatalogoProcesos
 
     public static IEnumerable<DefinicionProceso> DelMenu(MenuAportes menu)
         => Todos.Where(p => p.Menu == menu);
+
+    /// <summary>
+    /// Jubilados: una sola entrada "Jubilados" en el menú y los cuatro pasos se eligen en la pantalla
+    /// (pedido de Aldo, 23/12/2026). En el orden en que se corren.
+    /// </summary>
+    public static readonly IReadOnlyList<(string Codigo, string Paso)> PasosJubilados =
+    [
+        ("017C", "1. Carga de cápitas"),
+        ("017J", "2. Carga de judicializados"),
+        ("017", "3. Actualización"),
+        ("017L", "4. Listados")
+    ];
+
+    public static bool EsPasoJubilados(string codigo)
+        => PasosJubilados.Any(p => p.Codigo.Equals(codigo, StringComparison.OrdinalIgnoreCase));
 }

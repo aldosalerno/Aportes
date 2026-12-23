@@ -1,4 +1,6 @@
 @page "/proceso/{Codigo}"
+@page "/jubilados"
+@page "/jubilados/{Codigo}"
 @attribute [Authorize(Policy = PoliticasAutorizacion.Consulta)]
 @implements IDisposable
 @inject IEnumerable<IProcesoAportes> Procesos
@@ -13,6 +15,7 @@
     · 009: período de corte (--corte). 034: SR 1 con primario común (--aplicar-sr1).
     · Jubilados, pasos separados como el Clarion: 017C y 017J piden período y su txt; 017 (actualización)
       y 017L (listados, en PDF) solo el período y leen lo cargado en la tabla Jubilados.
+      Una sola entrada en el menú (/jubilados = primer paso); los pasos se eligen arriba y el período se conserva.
     Cerrar o recargar la pestaña mientras corre cancela el proceso: NavigationLock lo frena.
 *@
 
@@ -41,6 +44,21 @@
             </MudChip>
         }
     </header>
+
+    @if (EsJubilados)
+    {
+        <div class="d-flex flex-wrap gap-2">
+            @foreach (var (codigo, paso) in CatalogoProcesos.PasosJubilados)
+            {
+                <MudButton Href="@($"jubilados/{codigo}")"
+                           Variant="@(Es(codigo) ? Variant.Filled : Variant.Outlined)"
+                           Color="Color.Primary"
+                           Disabled="_corriendo">
+                    @paso
+                </MudButton>
+            }
+        </div>
+    }
 
     <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">
         <b>Texto de revisión (va a haber cambios).</b> @_proceso.Definicion.TextoRevision
@@ -231,14 +249,20 @@
 
     protected override void OnParametersSet()
     {
-        if (Codigo == _codigoCargado)
+        // "/jubilados" sin código: el primer paso.
+        var codigo = string.IsNullOrEmpty(Codigo) ? CatalogoProcesos.PasosJubilados[0].Codigo : Codigo;
+        if (codigo == _codigoCargado)
             return;
 
-        _codigoCargado = Codigo;
-        _proceso = Procesos.FirstOrDefault(p => p.Definicion.Codigo.Equals(Codigo, StringComparison.OrdinalIgnoreCase));
+        // Entre pasos de jubilados se conserva el período escrito.
+        var seguirPeriodo = _codigoCargado is not null
+            && CatalogoProcesos.EsPasoJubilados(_codigoCargado) && CatalogoProcesos.EsPasoJubilados(codigo);
+        _codigoCargado = codigo;
+        _proceso = Procesos.FirstOrDefault(p => p.Definicion.Codigo.Equals(codigo, StringComparison.OrdinalIgnoreCase));
         _corte = null;
         _aplicarSr1 = string.Equals(Opciones.Value.Sr1ConPrimarioArt, "AplicarSiempre", StringComparison.OrdinalIgnoreCase);
-        _periodoCapita = null;
+        if (!seguirPeriodo)
+            _periodoCapita = null;
         _txt = null;
         _txtNombre = null;
         _resultado = null;

@@ -79,7 +79,7 @@ Es el texto que se ve en pantalla. Arranca con una cabecera (nombre, menú, text
 
 ## 017 · Jubilados
 
-Desde el 23/12/2026 son cuatro opciones del menú Procesos, separadas como en el Clarion (las dos cargas del `Jubilados.exe`, el `aportes017` y los listados). Cada una se corre cuando corresponde: las cargas, cuando llega su archivo. Todas piden el período de la cápita (AAAAMM).
+Desde el 23/12/2026 son cuatro pasos separados como en el Clarion, bajo una sola entrada "Jubilados" del menú Procesos; los pasos se eligen con botones arriba de la pantalla (las dos cargas del `Jubilados.exe`, el `aportes017` y los listados). Cada una se corre cuando corresponde: las cargas, cuando llega su archivo. Todas piden el período de la cápita (AAAAMM).
 
 - **Jubilados: carga de cápitas** (pide el txt de cápitas) y **Jubilados: carga de judicializados** (pide el txt de judicializados, solo cuando ANSES lo manda): leen el txt con el formato del Clarion y le ponen a cada renglón la filial del vínculo principal con jubilados (sin ese vínculo, la 01.00). Corriendo de verdad, reemplazarían las cápitas o los judicializados del período en la tabla `Jubilados` (WebDB). **En la simulación no graban:** informan cuántos renglones leyeron y el total. Si un CUIL se repite en judicializados, toma el primero y avisa, sin cortar. Si el txt no trae ningún renglón válido, da un error.
 - **Jubilados: actualización:** trabaja con lo cargado en la tabla `Jubilados` para el período indicado (cápitas y, si se cargaron, judicializados). Como las cargas de la web solo simulan, hoy usa lo que cargó el área con el Clarion. Si el período no tiene cápitas cargadas, avisa y no hace nada; si no tiene judicializados, avisa con una línea "ATENCIÓN".
