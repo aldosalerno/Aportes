@@ -11,8 +11,8 @@
     Reemplaza a la consola: mismo ContextoEjecucion que armaba Aportes.Host.
     · Solo simula (pedido del usuario): la web nunca escribe en la base.
     · 009: período de corte (--corte). 034: SR 1 con primario común (--aplicar-sr1).
-    · 017: período de la cápita, txt de cápitas (obligatorio) y txt de judicializados (si ANSES lo mandó).
-      Los listados del Clarion Jubilados.exe salen en PDF.
+    · Jubilados, pasos separados como el Clarion: 017C y 017J piden período y su txt; 017 (actualización)
+      y 017L (listados, en PDF) solo el período y leen lo cargado en la tabla Jubilados.
     Cerrar o recargar la pestaña mientras corre cancela el proceso: NavigationLock lo frena.
 *@
 
@@ -63,7 +63,7 @@
                                   Disabled="_corriendo" />
                 </MudItem>
             }
-            @if (Es("017"))
+            @if (EsJubilados)
             {
                 <MudItem xs="12" sm="4">
                     <MudTextField @bind-Value="_periodoCapita"
@@ -76,34 +76,22 @@
                                   ErrorText="Período inválido: AAAAMM."
                                   Disabled="_corriendo" />
                 </MudItem>
+            }
+            @if (PideTxt)
+            {
                 <MudItem xs="12" sm="4">
-                    <MudFileUpload T="IBrowserFile" FilesChanged="@(a => CargarTxtAsync(a, judicializados: false))" Disabled="_corriendo">
+                    <MudFileUpload T="IBrowserFile" FilesChanged="CargarTxtAsync" Disabled="_corriendo">
                         <CustomContent>
                             <MudButton Variant="Variant.Outlined" Color="Color.Primary"
                                        StartIcon="@Icons.Material.Filled.UploadFile"
                                        Disabled="@(_corriendo || _cargandoTxt)"
                                        OnClick="@context.OpenFilePickerAsync">
-                                Elegir txt de cápitas
+                                @(Es("017J") ? "Elegir txt de judicializados" : "Elegir txt de cápitas")
                             </MudButton>
                         </CustomContent>
                     </MudFileUpload>
                     <MudText Typo="Typo.body2" Class="consulta-hero__texto mt-1">
-                        @(_capitas is null ? "Falta el txt de cápitas." : $"{_capitasNombre} ({_capitas.Length:N0} bytes)")
-                    </MudText>
-                </MudItem>
-                <MudItem xs="12" sm="4">
-                    <MudFileUpload T="IBrowserFile" FilesChanged="@(a => CargarTxtAsync(a, judicializados: true))" Disabled="_corriendo">
-                        <CustomContent>
-                            <MudButton Variant="Variant.Outlined" Color="Color.Primary"
-                                       StartIcon="@Icons.Material.Filled.UploadFile"
-                                       Disabled="@(_corriendo || _cargandoTxt)"
-                                       OnClick="@context.OpenFilePickerAsync">
-                                Elegir txt de judicializados
-                            </MudButton>
-                        </CustomContent>
-                    </MudFileUpload>
-                    <MudText Typo="Typo.body2" Class="consulta-hero__texto mt-1">
-                        @(_judicializados is null ? "Opcional: solo si ANSES mandó el archivo." : $"{_judicializadosNombre} ({_judicializados.Length:N0} bytes)")
+                        @(_txt is null ? "Falta el archivo." : $"{_txtNombre} ({_txt.Length:N0} bytes)")
                     </MudText>
                 </MudItem>
             }
@@ -201,10 +189,8 @@
     private string? _corte;
     private bool _aplicarSr1;
     private string? _periodoCapita;
-    private byte[]? _capitas;
-    private string? _capitasNombre;
-    private byte[]? _judicializados;
-    private string? _judicializadosNombre;
+    private byte[]? _txt;
+    private string? _txtNombre;
     private bool _cargandoTxt;
     private bool _corriendo;
     private bool _generando;
@@ -227,8 +213,12 @@
     private bool PeriodoCapitaValido =>
         _periodoCapita?.Trim() is { Length: 6 } t && t.All(char.IsDigit) && Periodo.Parsear(t) is not null;
 
+    private bool EsJubilados => Es("017C") || Es("017J") || Es("017") || Es("017L");
+
+    private bool PideTxt => Es("017C") || Es("017J");
+
     private bool FaltanDatosJubilados =>
-        Es("017") && (!PeriodoCapitaValido || _capitas is null);
+        EsJubilados && (!PeriodoCapitaValido || (PideTxt && _txt is null));
 
     protected override async Task OnInitializedAsync()
     {
@@ -249,10 +239,8 @@
         _corte = null;
         _aplicarSr1 = string.Equals(Opciones.Value.Sr1ConPrimarioArt, "AplicarSiempre", StringComparison.OrdinalIgnoreCase);
         _periodoCapita = null;
-        _capitas = null;
-        _capitasNombre = null;
-        _judicializados = null;
-        _judicializadosNombre = null;
+        _txt = null;
+        _txtNombre = null;
         _resultado = null;
         _error = null;
         _inicio = null;
@@ -270,7 +258,7 @@
             Simular = true,
             PeriodoCorte = Es("009") && !string.IsNullOrWhiteSpace(_corte) ? _corte.Trim() : null,
             AplicarSr1ConPrimario = Es("034") && _aplicarSr1,
-            Jubilados = Es("017") ? new ArchivosJubilados(_periodoCapita!.Trim(), _capitas!, _judicializados) : null,
+            Jubilados = EsJubilados ? new EntradaJubilados(_periodoCapita!.Trim(), PideTxt ? _txt : null) : null,
             Usuario = _usuario,
             CancellationToken = _cts.Token
         };
@@ -302,8 +290,8 @@
         }
     }
 
-    /// <summary>017: guarda el txt elegido. Se lee recién al simular, junto con la filial de cada CUIL.</summary>
-    private async Task CargarTxtAsync(IBrowserFile? archivo, bool judicializados)
+    /// <summary>017C y 017J: guarda el txt elegido. Se lee recién al simular, junto con la filial de cada CUIL.</summary>
+    private async Task CargarTxtAsync(IBrowserFile? archivo)
     {
         if (archivo is null)
             return;
@@ -313,16 +301,8 @@
         {
             using var ms = new MemoryStream();
             await archivo.OpenReadStream(maxAllowedSize: 50L * 1024 * 1024, _cts.Token).CopyToAsync(ms, _cts.Token);
-            if (judicializados)
-            {
-                _judicializados = ms.ToArray();
-                _judicializadosNombre = archivo.Name;
-            }
-            else
-            {
-                _capitas = ms.ToArray();
-                _capitasNombre = archivo.Name;
-            }
+            _txt = ms.ToArray();
+            _txtNombre = archivo.Name;
         }
         catch (Exception ex)
         {
@@ -359,7 +339,7 @@
         }
     }
 
-    /// <summary>017: los dos listados del Clarion Jubilados.exe.</summary>
+    /// <summary>017L: los dos listados del Clarion Jubilados.exe.</summary>
     private async Task DescargarPdfAsync(bool totales)
     {
         if (_resultado is not { Jubilados: { } listado } r || _generando)

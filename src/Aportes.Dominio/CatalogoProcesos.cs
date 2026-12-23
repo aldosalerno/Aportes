@@ -53,12 +53,32 @@ public static class CatalogoProcesos
             MenuAportes.Procesos,
             "aportes033",
             "HAY QUE REVISAR; habrá cambios. Lee Salida, no DGIAA. Sólo toca 60/61; no incorpora clase 11 que aún está en otra SR. Replica Clarion: sin aporte en la ventana de 3 meses el titular pasa de 61 a 60; con aporte pasa de 60 a 61."),
+        // Jubilados en pasos separados, como el Clarion (pedido de Aldo, 23/12/2026): las dos cargas del
+        // Jubilados.exe, la actualización (aportes017) y los listados del menú Reportes.
+        new(
+            "017C",
+            "Jubilados: carga de cápitas",
+            MenuAportes.Procesos,
+            "Jubilados.exe (jubilados002)",
+            "HAY QUE REVISAR; habrá cambios. Texto del 23/12/2026. Como la opción Carga, Cápitas del programa anterior: lee el archivo de cápitas que manda ANSES para el período. Cada renglón queda con la filial de la afiliación de jubilados del titular, o la 01.00 si no la tiene. Al grabar, reemplaza las cápitas del período. Por ahora solo simula: lee el archivo y muestra cuántos renglones cargaría, sin grabar. Los renglones con CUIL inválido o repetidos no se toman y quedan anotados en el registro."),
+        new(
+            "017J",
+            "Jubilados: carga de judicializados",
+            MenuAportes.Procesos,
+            "Jubilados.exe (jubilados009)",
+            "HAY QUE REVISAR; habrá cambios. Texto del 23/12/2026. Como la opción Carga, Judicializados del programa anterior: se corre solo cuando ANSES manda el archivo. Lee el archivo de judicializados del período; cada renglón es un titular. Al grabar, reemplaza los judicializados del período. Por ahora solo simula: lee el archivo y muestra cuántos renglones cargaría, sin grabar. Cambio respecto del programa anterior: si un CUIL se repite, toma el primero y sigue (antes se detenía la carga)."),
         new(
             "017",
-            "Jubilados",
+            "Jubilados: actualización",
             MenuAportes.Procesos,
             "aportes017",
-            "HAY QUE REVISAR; habrá cambios. Texto del 22/12/2026. Ahora es un solo proceso en lugar de dos programas: carga el archivo de cápitas del mes y, si ANSES lo mandó, el de judicializados (si no lo mandó, quedan los judicializados ya cargados para el período); saca los listados Distribución filiales y Totales por filial en PDF, y actualiza la situación de los jubilados. Queda en 1 (activo) quien figura con cápita. Queda en 20 (sin aportes) quien figura con cápita cero, y también quien tiene como afiliación principal la de jubilados y no figura en las cápitas ni en los judicializados cargados para el período. La familia recibe la misma situación. No se toca a los dados de baja ni a los que están en 30, 32, 50 o 52. Igual que los programas anteriores, salvo: el último aporte de la afiliación como jubilado, que antes, al crearla, era el mes en que se corría el proceso y ahora es siempre el período de la cápita; un CUIL repetido en judicializados, que antes detenía la carga y ahora se toma el primero y se sigue; y la consulta Cantidad por filial, que ya no está."),
+            "HAY QUE REVISAR; habrá cambios. Texto del 23/12/2026. Actualiza la situación de los jubilados con lo cargado en la tabla de jubilados para el período que se indica: las cápitas y los judicializados, si se cargaron. Si el período no tiene cápitas cargadas, avisa y no hace nada. Queda en 1 (activo) quien figura con cápita. Queda en 20 (sin aportes) quien figura con cápita cero, y también quien tiene como afiliación principal la de jubilados y no figura en lo cargado. La familia recibe la misma situación. No se toca a los dados de baja ni a los que están en 30, 32, 50 o 52. A cada titular que figura le anota el período como último aporte de su afiliación como jubilado; si no la tiene, se la crea. Igual que el programa anterior, salvo: el período se indica en pantalla (antes tomaba el último cargado) y el último aporte de la afiliación que se crea es el período (antes, el mes en que se corría el proceso)."),
+        new(
+            "017L",
+            "Jubilados: listados",
+            MenuAportes.Procesos,
+            "Jubilados.exe (jubilados004 y jubilados005)",
+            "HAY QUE REVISAR; habrá cambios. Texto del 23/12/2026. Como el menú Reportes del programa anterior: saca en PDF los listados Distribución filiales y Totales por filial con lo cargado en la tabla de jubilados para el período que se indica (cápitas y judicializados). No cambia nada en la base."),
         new(
             "036",
             "Vínculo de desempleo",

@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Aportes.Aplicacion.Procesos;
 
-public sealed class Proceso017Jubilados : ProcesoBase
+public sealed class Proceso017Jubilados : ProcesoJubiladosBase
 {
     public Proceso017Jubilados(AfiliacionesDb db, ILogger<Proceso017Jubilados> logger) : base(db, logger) { }
 
@@ -13,82 +13,38 @@ public sealed class Proceso017Jubilados : ProcesoBase
 
     protected override async Task EjecutarCuerpoAsync(ResultadoProceso r, ContextoEjecucion ctx)
     {
-        if (ctx.Jubilados is not { } archivos)
+        // Como el aportes017 del Clarion: trabaja con lo cargado en la tabla Jubilados (las dos cargas son
+        // pasos aparte). Diferencia pedida (23/12/2026): el período se indica en pantalla; el Clarion
+        // tomaba MAX(sPeriodo).
+        if (Periodo(r, ctx) is not { } periodo)
+        {
+            return;
+        }
+
+        r.Info("sUltAporte: siempre el período (decisión del 22/12/2026).");
+
+        await using var web = Db.AbrirWeb();
+        await web.OpenAsync(ctx.CancellationToken).ConfigureAwait(false);
+        var filas = await LeerCargaAsync(web, periodo, ctx.CancellationToken).ConfigureAwait(false);
+        var judiciales = filas.Count(f => f.Judicial);
+        if (filas.Count == judiciales)
         {
             r.Errores++;
-            r.Info("Faltan el período y el txt de cápitas. No se procesa.");
+            r.Info("No hay cápitas cargadas en " + Db.Opt.Tablas.Jubilados + " para el período " + periodo + ". No se procesa.");
             return;
+        }
+
+        r.Info("Cargado para el período: " + (filas.Count - judiciales) + " renglones de cápitas y " + judiciales + " de judicializados.");
+        if (judiciales == 0)
+        {
+            r.Info("ATENCIÓN: no hay judicializados cargados para el período. Los judicializados con vínculo principal de jubilados que no estén en cápitas quedarían en 20.");
         }
 
         await using var cn = Db.AbrirAfiliaciones();
         await cn.OpenAsync(ctx.CancellationToken).ConfigureAwait(false);
-        await using var web = Db.AbrirWeb();
-        await web.OpenAsync(ctx.CancellationToken).ConfigureAwait(false);
-
-        var periodo = archivos.Periodo;
-        r.Info("Período de la cápita: " + periodo + ". sUltAporte: siempre el período de la cápita (decisión del 22/12/2026).");
-
-        // Paso 1: carga de cápitas (Clarion Jubilados.exe, jubilados002.clw).
         var filiales = await FilialPorCuilAsync(cn, ctx.CancellationToken).ConfigureAwait(false);
-        var capitas = LectorJubilados.LeerCapitas(archivos.Capitas, filiales);
-        r.Lineas.AddRange(capitas.Avisos);
-        if (capitas.Filas.Count == 0)
-        {
-            r.Errores++;
-            r.Info("El txt de cápitas no trae ningún renglón válido. No se procesa.");
-            return;
-        }
 
-        // Paso 2: carga de judicializados (jubilados009.clw), solo si ANSES mandó el archivo. Si no, quedan
-        // los judicializados del período que ya están en la tabla, como en el Clarion.
-        List<FilaJubilado> judicializados;
-        if (archivos.Judicializados is { } txtJudicializados)
-        {
-            var lectura = LectorJubilados.LeerJudicializados(txtJudicializados, periodo, filiales);
-            r.Lineas.AddRange(lectura.Avisos);
-            if (lectura.Filas.Count == 0)
-            {
-                r.Errores++;
-                r.Info("El txt de judicializados no trae ningún renglón válido. No se procesa.");
-                return;
-            }
-
-            judicializados = lectura.Filas;
-        }
-        else
-        {
-            judicializados = await JudicializadosCargadosAsync(web, periodo, ctx.CancellationToken).ConfigureAwait(false);
-            r.Info("Sin txt de judicializados: se toman los " + judicializados.Count + " judicializados del período que ya están en "
-                + Db.Opt.Tablas.Jubilados + ".");
-            if (judicializados.Count == 0)
-            {
-                r.Info("ATENCIÓN: no hay judicializados cargados para el período. Los judicializados con vínculo principal de jubilados quedarían en 20.");
-            }
-        }
-
-        if (ctx.Simular)
-        {
-            r.Info("Simulación: no se graba en " + Db.Opt.Tablas.Jubilados + ". Cápitas: " + capitas.Filas.Count
-                + " renglones; judicializados: " + judicializados.Count + ".");
-        }
-        else
-        {
-            await GrabarCargaAsync(web, periodo, capitas.Filas, archivos.Judicializados is null ? null : judicializados, ctx.CancellationToken)
-                .ConfigureAwait(false);
-            r.Info("Grabado en " + Db.Opt.Tablas.Jubilados + ": " + capitas.Filas.Count + " renglones de cápitas"
-                + (archivos.Judicializados is null ? "" : " y " + judicializados.Count + " de judicializados") + ".");
-        }
-
-        // Paso 3: los dos listados por filial (PDF), con todo el período: cápitas y judicializados.
-        var filas = capitas.Filas.Concat(judicializados).ToList();
-        r.Jubilados = new ListadoJubilados
-        {
-            Periodo = periodo,
-            Filas = filas,
-            DescripcionFilial = await DescripcionFilialAsync(cn, ctx.CancellationToken).ConfigureAwait(false)
-        };
-
-        // Paso 4: aportes017 sobre la carga del período.
+        // Primera pasada: vínculo principal de jubilados que no está en la carga. Segunda: cada titular cargado.
         var titulares = ReglasJubilados.TitularesDelArchivo(filas);
         var enArchivo = titulares.Select(t => t.Cuil).ToHashSet();
 
@@ -108,8 +64,8 @@ public sealed class Proceso017Jubilados : ProcesoBase
                 continue;
             }
 
-            r.Info("CUIL " + cuil.ToString("0") + ": vínculo principal de jubilados y no está en el archivo. Pasa de " + tit.NSituacionRevista + " a 20.");
-            r.Caso(cuil, "Situación titular", tit.NSituacionRevista, Sr.SinAportes, "Vínculo principal de jubilados y no está en el archivo");
+            r.Info("CUIL " + cuil.ToString("0") + ": vínculo principal de jubilados y no está en la carga del período. Pasa de " + tit.NSituacionRevista + " a 20.");
+            r.Caso(cuil, "Situación titular", tit.NSituacionRevista, Sr.SinAportes, "Vínculo principal de jubilados y no está en la carga del período");
             await AplicarAsync(cn, cuil, Sr.SinAportes, ctx, r).ConfigureAwait(false);
         }
 
@@ -121,7 +77,7 @@ public sealed class Proceso017Jubilados : ProcesoBase
             if (tit is null)
             {
                 r.Omitidos++;
-                r.Info("CUIL " + cuil.ToString("0") + ": en el archivo, no encontrado en Titular.");
+                r.Info("CUIL " + cuil.ToString("0") + ": en la carga, no encontrado en Titular.");
                 continue;
             }
 
@@ -132,8 +88,8 @@ public sealed class Proceso017Jubilados : ProcesoBase
             }
 
             var destino = ReglasJubilados.DestinoEstaEnArchivo(capita);
-            r.Info("CUIL " + cuil.ToString("0") + ": en archivo, cápita=" + capita + ". Pasa de " + tit.NSituacionRevista + " a " + destino + ".");
-            r.Caso(cuil, "Situación titular", tit.NSituacionRevista, destino, capita ? "En el archivo, con cápita" : "En el archivo, sin cápita");
+            r.Info("CUIL " + cuil.ToString("0") + ": en la carga, cápita=" + capita + ". Pasa de " + tit.NSituacionRevista + " a " + destino + ".");
+            r.Caso(cuil, "Situación titular", tit.NSituacionRevista, destino, capita ? "En la carga, con cápita" : "En la carga, sin cápita");
             await AplicarAsync(cn, cuil, destino, ctx, r).ConfigureAwait(false);
             await AsegurarVinculoAsync(cn, tit, periodo, ctx).ConfigureAwait(false);
         }
@@ -180,15 +136,10 @@ public sealed class Proceso017Jubilados : ProcesoBase
         await using var cmd = Db.Cmd(cn, sel);
         AfiliacionesDb.AddDec(cmd, "@cuil", cuil);
         AfiliacionesDb.AddDec(cmd, "@cuit", CuitsEspeciales.Jubilados);
-        string? ult = null;
         var existe = false;
         await using (var rd = await cmd.ExecuteReaderAsync(ctx.CancellationToken).ConfigureAwait(false))
         {
-            if (await rd.ReadAsync(ctx.CancellationToken).ConfigureAwait(false))
-            {
-                existe = true;
-                ult = rd.IsDBNull(0) ? null : Convert.ToString(rd.GetValue(0));
-            }
+            existe = await rd.ReadAsync(ctx.CancellationToken).ConfigureAwait(false);
         }
 
         // Siempre el período de la cápita (C3, 22/12/2026). El Clarion ponía el mes de hoy al crear.
@@ -200,11 +151,7 @@ public sealed class Proceso017Jubilados : ProcesoBase
 
         if (existe)
         {
-            if (string.Equals(ult?.Trim(), valor, StringComparison.Ordinal))
-            {
-                return;
-            }
-
+            // Como el Clarion: actualiza siempre (también la dFUM), aunque el período ya sea el mismo.
             const string upd = "UPDATE TitularPadron SET sUltAporte = ?, dFUM = ? WHERE nCuil = ? AND nCuit = ?";
             await using var u = Db.Cmd(cn, upd);
             AfiliacionesDb.AddStr(u, "@p", valor);
@@ -240,126 +187,5 @@ public sealed class Proceso017Jubilados : ProcesoBase
         AfiliacionesDb.AddStr(i, "@u", usuario.Length > 15 ? usuario[..15] : usuario);
         AfiliacionesDb.AddStr(i, "@s", Db.Opt.CodSistProceso);
         await i.ExecuteNonQueryAsync(ctx.CancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>Judicializados del período ya cargados en la tabla (Judicial = 'S').</summary>
-    private async Task<List<FilaJubilado>> JudicializadosCargadosAsync(System.Data.Odbc.OdbcConnection web, string periodo, CancellationToken ct)
-    {
-        var sql = "SELECT nBeneficio, nParentesco, nNroDocumento, dFechaNacimiento, sApellidoNombre, nCuil, nCapita, nFilial, nEdad FROM "
-            + Db.Opt.Tablas.Jubilados + " WHERE sPeriodo = ? AND Judicial = 'S'";
-        await using var cmd = Db.Cmd(web, sql);
-        AfiliacionesDb.AddStr(cmd, "@p", periodo);
-        var filas = new List<FilaJubilado>();
-        await using var rd = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        while (await rd.ReadAsync(ct).ConfigureAwait(false))
-        {
-            filas.Add(new FilaJubilado(
-                Beneficio: Convert.ToDecimal(rd.GetValue(0)),
-                Parentesco: Convert.ToInt32(rd.GetValue(1)),
-                NroDocumento: Convert.ToDecimal(rd.GetValue(2)),
-                FechaNacimiento: rd.IsDBNull(3) ? null : rd.GetDateTime(3),
-                ApellidoNombre: Convert.ToString(rd.GetValue(4))!.TrimEnd(),
-                // nCuil admite null; como el Clarion, se lee 0 y sale como "no encontrado en Titular".
-                Cuil: rd.IsDBNull(5) ? 0m : Convert.ToDecimal(rd.GetValue(5)),
-                Capita: rd.IsDBNull(6) ? 0m : Convert.ToDecimal(rd.GetValue(6)),
-                Filial: rd.IsDBNull(7) ? 0 : Convert.ToInt32(rd.GetValue(7)),
-                Judicial: true,
-                Edad: rd.IsDBNull(8) ? null : Convert.ToInt32(rd.GetValue(8))));
-        }
-
-        return filas;
-    }
-
-    /// <summary>
-    /// Graba la carga como el Clarion: borra el período y vuelve a insertar. Cápitas borra lo que no es
-    /// judicial; judicializados (si vino el txt) borra lo 'S'. Todo en una transacción.
-    /// El Clarion nuevo grababa Judicial = '' y borraba solo IS NULL, así que al recargar un período no
-    /// borraba lo anterior: acá se borran los dos (NULL y '') y se graba NULL.
-    /// </summary>
-    private async Task GrabarCargaAsync(
-        System.Data.Odbc.OdbcConnection web, string periodo, List<FilaJubilado> capitas, List<FilaJubilado>? judicializados, CancellationToken ct)
-    {
-        var tabla = Db.Opt.Tablas.Jubilados;
-        await using var tx = web.BeginTransaction();
-
-        await BorrarAsync("DELETE FROM " + tabla + " WHERE sPeriodo = ? AND ISNULL(Judicial, '') <> 'S'").ConfigureAwait(false);
-        foreach (var f in capitas)
-        {
-            await InsertarAsync(f, null).ConfigureAwait(false);
-        }
-
-        if (judicializados is not null)
-        {
-            await BorrarAsync("DELETE FROM " + tabla + " WHERE sPeriodo = ? AND Judicial = 'S'").ConfigureAwait(false);
-            foreach (var f in judicializados)
-            {
-                await InsertarAsync(f, "S").ConfigureAwait(false);
-            }
-        }
-
-        await tx.CommitAsync(ct).ConfigureAwait(false);
-
-        async Task BorrarAsync(string sql)
-        {
-            await using var cmd = Db.Cmd(web, sql);
-            cmd.Transaction = tx;
-            AfiliacionesDb.AddStr(cmd, "@p", periodo);
-            await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-        }
-
-        async Task InsertarAsync(FilaJubilado f, string? judicial)
-        {
-            var sql = "INSERT INTO " + tabla + " (nBeneficio, nParentesco, nNroDocumento, dFechaNacimiento, sApellidoNombre, nCuil, "
-                + "sMarcaSN, nEdad, nCapita, nFilial, sPeriodo, Judicial) VALUES (?, ?, ?, ?, ?, ?, ' ', ?, ?, ?, ?, ?)";
-            await using var cmd = Db.Cmd(web, sql);
-            cmd.Transaction = tx;
-            cmd.Parameters.Add(new System.Data.Odbc.OdbcParameter("@ben", System.Data.Odbc.OdbcType.Decimal) { Value = f.Beneficio, Precision = 14, Scale = 0 });
-            AfiliacionesDb.AddInt(cmd, "@par", f.Parentesco);
-            AfiliacionesDb.AddInt(cmd, "@doc", (int)f.NroDocumento);
-            AfiliacionesDb.AddDate(cmd, "@nac", f.FechaNacimiento);
-            AfiliacionesDb.AddStr(cmd, "@nom", f.ApellidoNombre.Length > 30 ? f.ApellidoNombre[..30] : f.ApellidoNombre);
-            AfiliacionesDb.AddDec(cmd, "@cuil", f.Cuil);
-            cmd.Parameters.Add(new System.Data.Odbc.OdbcParameter("@edad", System.Data.Odbc.OdbcType.Int) { Value = (object?)f.Edad ?? DBNull.Value });
-            cmd.Parameters.Add(new System.Data.Odbc.OdbcParameter("@cap", System.Data.Odbc.OdbcType.Decimal) { Value = f.Capita, Precision = 10, Scale = 3 });
-            AfiliacionesDb.AddInt(cmd, "@fil", f.Filial);
-            AfiliacionesDb.AddStr(cmd, "@per", periodo);
-            AfiliacionesDb.AddStr(cmd, "@jud", judicial);
-            await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-        }
-    }
-
-    /// <summary>
-    /// Vínculo principal con jubilados: es el universo de la primera pasada y da la filial de la carga
-    /// (nFilial * 100 + nCentro, como el Clarion; nulo se lee 0). Con dos sucursales primarias, la primera.
-    /// </summary>
-    private async Task<Dictionary<decimal, int>> FilialPorCuilAsync(System.Data.Odbc.OdbcConnection cn, CancellationToken ct)
-    {
-        const string sql = "SELECT nCuil, nFilial, nCentro FROM TitularPadron WHERE nCuit = ? AND sPrimario = '1' ORDER BY nCuil, nSucursal";
-        await using var cmd = Db.Cmd(cn, sql);
-        AfiliacionesDb.AddDec(cmd, "@cuit", CuitsEspeciales.Jubilados);
-        var filiales = new Dictionary<decimal, int>();
-        await using var rd = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        while (await rd.ReadAsync(ct).ConfigureAwait(false))
-        {
-            var filial = rd.IsDBNull(1) ? 0 : Convert.ToInt32(rd.GetValue(1));
-            var centro = rd.IsDBNull(2) ? 0 : Convert.ToInt32(rd.GetValue(2));
-            filiales.TryAdd(rd.GetDecimal(0), filial * 100 + centro);
-        }
-
-        return filiales;
-    }
-
-    /// <summary>Descripción por número de filial, centro 0: la que muestran los listados del Clarion.</summary>
-    private async Task<Dictionary<int, string>> DescripcionFilialAsync(System.Data.Odbc.OdbcConnection cn, CancellationToken ct)
-    {
-        await using var cmd = Db.Cmd(cn, "SELECT nFilial, sDescFilial FROM Filial WHERE nCentro = 0");
-        var descripciones = new Dictionary<int, string>();
-        await using var rd = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        while (await rd.ReadAsync(ct).ConfigureAwait(false))
-        {
-            descripciones.TryAdd(Convert.ToInt32(rd.GetValue(0)), rd.IsDBNull(1) ? "" : Convert.ToString(rd.GetValue(1))!.Trim());
-        }
-
-        return descripciones;
     }
 }

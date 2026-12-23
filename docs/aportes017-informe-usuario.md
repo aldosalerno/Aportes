@@ -1,72 +1,64 @@
 # Jubilados (proceso 017): qué hace ahora
 
-FATSA - OSPSA - Área de Sistemas · 22/12/2026
+FATSA - OSPSA - Área de Sistemas · 23/12/2026
 
-Este informe cuenta qué hace el proceso "Jubilados" en el sistema nuevo. Antes eran dos programas separados: uno cargaba los archivos de cápitas y sacaba los listados, y otro, más tarde, actualizaba la situación de los jubilados. Ahora es **un solo proceso** que hace todo seguido y de la misma forma, con dos cambios: el último aporte (ver el paso 4) y los CUIL repetidos en el archivo de judicializados (ver "Renglones que no se toman").
+Este informe cuenta cómo funciona "Jubilados" en el sistema nuevo. Como en el sistema anterior, son cuatro opciones separadas, que se corren en este orden y cada una cuando corresponde.
 
-Por ahora el proceso **simula**: muestra qué haría y saca los listados, pero **no graba nada** en la base de datos.
+1. **Carga de cápitas:** cuando ANSES manda el archivo de cápitas.
+2. **Carga de judicializados:** solo si ANSES manda el archivo de judicializados.
+3. **Actualización:** decide qué jubilados quedan activos y cuáles sin aportes.
+4. **Listados:** saca los dos listados por filial en PDF.
 
-## En una frase
+Los cambios respecto del sistema anterior están al final, en "Qué cambió respecto del sistema anterior".
 
-Con los archivos de cápitas del mes, el proceso los carga, saca los dos listados por filial y decide qué jubilados quedan en situación **1** (activo, porque cobran cápita) y cuáles en situación **20** (sin aportes), junto con su familia.
+Por ahora todo **simula**: muestra qué haría, pero **no graba nada** en la base de datos. Por eso, mientras tanto, la actualización y los listados trabajan con las cápitas y los judicializados que ya están cargados con el sistema anterior.
 
-## Dónde está y qué le pide a quien lo corre
+## Dónde está y qué pide cada opción
 
-El proceso está en el menú **Procesos**, opción **Jubilados**.
+Las cuatro están en el menú **Procesos**. Todas piden el **período de la cápita**: año y mes juntos, por ejemplo `202612` para diciembre de 2026.
 
-| Dato | Cómo se carga | ¿Obligatorio? |
-|---|---|---|
-| **Período de la cápita** | Se escribe en el casillero "Período de la cápita": año y mes juntos, por ejemplo `202612` para diciembre de 2026. | Sí |
-| **Archivo de cápitas** | Botón **Elegir txt de cápitas**. | Sí |
-| **Archivo de judicializados** | Botón **Elegir txt de judicializados**. | No: solo si ANSES mandó el archivo |
+| Opción | Qué más pide |
+|---|---|
+| **Jubilados: carga de cápitas** | El archivo de cápitas, con el botón **Elegir txt de cápitas**. |
+| **Jubilados: carga de judicializados** | El archivo de judicializados, con el botón **Elegir txt de judicializados**. |
+| **Jubilados: actualización** | Nada más. |
+| **Jubilados: listados** | Nada más. |
 
-Hasta que estén el período y el archivo de cápitas, el botón **Simular** no se habilita. Debajo de cada botón aparece el nombre del archivo elegido.
+Hasta que esté todo lo que pide, el botón **Simular** no se habilita. Debajo del botón del archivo aparece el nombre del archivo elegido.
 
-## Paso 1: carga de cápitas
+## 1. Carga de cápitas
 
-Lee el archivo de cápitas. Cada renglón es un titular o un familiar, y todos quedan asociados al CUIL del titular. El importe del renglón es la cápita.
+Lee el archivo de cápitas del período. Cada renglón es un titular o un familiar, y todos quedan asociados al CUIL del titular. El importe del renglón es la cápita. Cada renglón va a la filial de la afiliación como jubilado (CUIT 99-00000008-2) marcada como principal; si no la tiene como principal, va a la filial **01.00**.
 
-Cuando el proceso grabe de verdad, borrará las cápitas que ya estaban cargadas para ese período y cargará las nuevas. Así se puede volver a correr el mismo período sin duplicar nada.
+Al terminar informa cuántos renglones leyó (titulares y familiares) y el total de las cápitas. Cuando grabe de verdad, reemplazará las cápitas que ya estaban cargadas para ese período. Así se puede volver a cargar el mismo período sin duplicar nada.
 
-## Paso 2: carga de judicializados
+## 2. Carga de judicializados
 
-Se hace después de la de cápitas y **solo si se eligió el archivo**. Cada renglón es un titular; el importe del concepto es la cápita.
+Se corre **solo cuando ANSES manda el archivo**, después de la carga de cápitas. Cada renglón es un titular; el importe del concepto es la cápita. La filial se asigna igual que en las cápitas.
 
-- **Si se eligió el archivo:** se reemplazan los judicializados de ese período por los del archivo.
-- **Si no se eligió:** quedan los judicializados de ese período que ya estaban cargados.
+Al terminar informa cuántos renglones leyó y el total. Cuando grabe de verdad, reemplazará los judicializados de ese período. Si ANSES no manda el archivo, esta opción no se corre y no se asume nada sobre los judicializados.
 
 ## Renglones que no se toman
 
-En los dos archivos, algunos renglones no se toman y cada uno queda anotado en el registro (el texto que aparece en pantalla al terminar, que también está en la hoja Registro del Excel):
+En las dos cargas, algunos renglones no se toman y cada uno queda anotado en el registro (el texto que aparece en pantalla al terminar, que también está en la hoja Registro del Excel):
 
 | Caso | Qué hace |
 |---|---|
-| Renglón con un CUIL que no es un número | Lo saltea. |
+| Renglón con un CUIL inválido (por ejemplo, que no es un número) | Lo saltea. |
 | En judicializados, el mismo CUIL más de una vez | Toma el primero, saltea los demás y **sigue con el resto del archivo**. |
 | En cápitas, el mismo parentesco y documento más de una vez | Toma el primero y saltea los demás. |
 | Renglones vacíos | Los ignora sin anotar nada. |
 
-Si un archivo elegido **no trae ningún renglón que se pueda leer**, el proceso se detiene sin evaluar a nadie y no salen los listados.
+Si el archivo **no trae ningún renglón que se pueda leer**, la carga se detiene con un error.
 
-## Paso 3: los dos listados
+## 3. Actualización
 
-Salen en PDF, con los botones **Distribución filiales (PDF)** y **Totales por filial (PDF)**. Llevan el título "LIQUIDACION DE CAPITAS DE JUBILADOS" con el período y suman cápitas y judicializados del período.
+Trabaja con lo cargado para el período: las cápitas y, si se cargaron, los judicializados.
 
-| Listado | Qué muestra |
-|---|---|
-| **Distribución filiales** | Una hoja por filial con cada beneficiario: beneficio, CUIL, parentesco, nombre, fecha de nacimiento y cápita. Al terminar cada filial, su total; al final de todo, el **Total Rendición**. |
-| **Totales por filial** | Una línea por filial y centro (por ejemplo 08.01) con el total de cápitas, y el total general. |
+- Si el período **no tiene cápitas cargadas**, avisa y no hace nada.
+- Si el período **no tiene judicializados cargados**, avisa con una línea que empieza con "ATENCIÓN" y sigue (ver la pregunta frecuente sobre judicializados).
 
-Igual que hasta ahora:
-
-- en los renglones de cápitas el beneficio sale en **0** y la fecha de nacimiento sale vacía: de ese archivo no se toman esos dos datos;
-- cada jubilado va a la filial de su afiliación como jubilado (CUIT 99-00000008-2) marcada como principal; si no tiene esa afiliación, va a la filial **01.00**.
-
-Mientras el proceso simule, los dos listados llevan la leyenda "Simulación: no se grabó en la base".
-
-## Paso 4: decide la situación de cada jubilado
-
-El proceso hace dos vueltas sobre lo cargado para el período (cápitas y judicializados).
+Hace dos vueltas:
 
 **Primera vuelta: los que ya no están.** Revisa a todos los afiliados que tienen como afiliación principal la de jubilados. Si alguno **no figura como titular en lo cargado**, queda en situación **20** (sin aportes).
 
@@ -74,7 +66,7 @@ El proceso hace dos vueltas sobre lo cargado para el período (cápitas y judici
 
 | Situación en lo cargado | Situación que recibe |
 |---|---|
-| Tiene cápita (importe mayor que cero) | **1** (activo) |
+| Tiene cápita (importe distinto de cero) | **1** (activo) |
 | No tiene cápita (importe cero) | **20** (sin aportes) |
 
 **A quiénes no toca, en ninguna de las dos vueltas:**
@@ -88,27 +80,38 @@ El proceso hace dos vueltas sobre lo cargado para el período (cápitas y judici
 
 Esto último **no se ve en ninguna parte de la simulación**: ni en pantalla ni en el Excel se informa a quién se le anotaría o se le crearía la afiliación.
 
-## Qué se ve al terminar
+## 4. Listados
+
+Con lo cargado para el período (cápitas y judicializados), saca los dos listados. Al terminar aparecen los botones **Distribución filiales (PDF)** y **Totales por filial (PDF)**; cada listado se arma al apretar su botón. Llevan el título "LIQUIDACION DE CAPITAS DE JUBILADOS" con el período. Esta opción no cambia nada. Si el período no tiene nada cargado, avisa y no salen los listados.
+
+| Listado | Qué muestra |
+|---|---|
+| **Distribución filiales** | Una hoja por filial con cada beneficiario: beneficio, CUIL, parentesco, nombre, fecha de nacimiento y cápita. Al terminar cada filial, su total; al final de todo, el **Total Rendición**. |
+| **Totales por filial** | Una línea por filial y centro (por ejemplo 08.01) con el total de cápitas, y el total general. |
+
+Igual que hasta ahora, en los renglones de cápitas el beneficio sale en **0** y la fecha de nacimiento sale vacía: de ese archivo no se toman esos dos datos.
+
+Mientras el sistema simule, los dos listados llevan la leyenda "Simulación: no se grabó en la base".
+
+## Qué se ve al terminar la actualización
 
 ### Los contadores
 
-| Contador | Qué cuenta en este proceso |
+| Contador | Qué cuenta |
 |---|---|
 | **Leídos** | Los titulares revisados en las dos vueltas. Quien tiene la afiliación principal de jubilados y además está en lo cargado se cuenta dos veces, y quien figura dos veces en lo cargado (por ejemplo, en cápitas y en judicializados) también. |
 | **Modificados** | Los titulares a los que se les pondría situación 1 o 20, aunque ya la tuvieran. Quien figura dos veces en lo cargado se cuenta dos veces. |
 | **Familiares** | Los familiares que recibirían la situación del titular. Solo se cuentan. |
 | **Altas** | Siempre 0. Las afiliaciones como jubilado que se crearían no se cuentan acá. |
 | **Omitidos** | Los titulares que el proceso no toca (ver "A quiénes no toca"). |
-| **Errores** | Un archivo elegido sin ningún renglón que se pueda leer, u otro problema que detiene el proceso. |
+| **Errores** | Un período sin cápitas cargadas, u otro problema que detiene el proceso. |
 | **Casos en el listado** | Las filas de la hoja Casos del Excel. |
 
-### Los archivos para descargar
+En las dos cargas y en los listados, **Leídos** es la cantidad de renglones leídos.
 
-| Botón | Contenido |
-|---|---|
-| **Descargar Excel** | Hoja **Casos**: una fila por cada titular al que se le pondría situación 1 o 20, con las columnas CUIL, Dato, Actual (la situación de hoy), Nuevo (la que recibiría), Cambia (No si queda igual), Motivo y Evaluaciones. Hoja **Registro**: el mismo texto que se ve en pantalla. |
-| **Distribución filiales (PDF)** | El primer listado del paso 3. |
-| **Totales por filial (PDF)** | El segundo listado del paso 3. |
+### El Excel
+
+El botón **Descargar Excel** baja dos hojas. La hoja **Casos** tiene una fila por cada titular al que la actualización le pondría situación 1 o 20, con las columnas CUIL, Dato, Actual (la situación de hoy), Nuevo (la que recibiría), Cambia (No si queda igual), Motivo y Evaluaciones. La hoja **Registro** tiene el mismo texto que se ve en pantalla. En las cargas y en los listados la hoja Casos sale vacía.
 
 En la hoja Casos no figuran los familiares (solo se cuentan) ni los titulares que el proceso no toca: esos quedan en el Registro. Si un titular figura dos veces en lo cargado (por ejemplo, en cápitas y en judicializados), ocupa una sola fila, muestra cómo queda al final (manda judicializados, que se revisa después) y Evaluaciones dice 2.
 
@@ -116,21 +119,25 @@ En la hoja Casos no figuran los familiares (solo se cuentan) ni los titulares qu
 
 | Antes | Ahora |
 |---|---|
-| Dos programas: uno para cargar los archivos y sacar los listados, y otro para actualizar la situación. | Un solo proceso que hace todo seguido, en el mismo orden. |
+| La actualización tomaba sola el último período cargado. | El período se escribe en pantalla. Si no tiene cápitas cargadas, avisa y no hace nada. |
 | Al crear la afiliación como jubilado, el último aporte era el mes en que se corría el proceso. | El último aporte es **siempre el período de la cápita**. |
 | Con un CUIL repetido en judicializados, la carga se detenía en ese renglón. | Toma el primero, lo anota y sigue. |
 | Los listados se imprimían desde el programa. | Los listados salen en PDF, con las mismas columnas y totales. |
-| Había una opción "Cantidad por filial" en el menú Consultas. | No está en el sistema nuevo. |
+| Había una opción "Cantidad por filial" en el menú Consultas, que no hacía nada. | No está en el sistema nuevo. |
 
 ## Preguntas frecuentes
 
 **¿Esto ya cambia algo en la base?**
-No. Por ahora el proceso solo simula: muestra qué haría, saca los listados y no graba nada.
+No. Por ahora todo simula: muestra qué haría, saca los listados y no graba nada.
 
-**ANSES todavía no mandó el archivo de judicializados. ¿Puedo correrlo igual?**
-Sí. Se toman los judicializados de ese período que ya estaban cargados de una corrida anterior. Cuando llegue el archivo, se vuelve a correr con los dos archivos.
+**Si cargo las cápitas en el sistema nuevo, ¿la actualización las usa?**
+Todavía no. Mientras simule, la carga no graba, así que la actualización y los listados usan lo que está cargado con el sistema anterior.
 
-Atención: si para ese período todavía no hay judicializados cargados, el registro lo avisa con una línea que empieza con "ATENCIÓN", y los judicializados que tienen como principal la afiliación de jubilados aparecen quedando en situación 20. En ese caso conviene esperar el archivo de ANSES.
+**ANSES todavía no mandó el archivo de judicializados. ¿Puedo correr la actualización igual?**
+Sí, pero sin judicializados: el registro lo avisa con "ATENCIÓN", y los judicializados que tienen como principal la afiliación de jubilados y no vienen en las cápitas quedan en situación 20. Si el archivo llega después, se carga y se vuelve a correr la actualización del mismo período.
+
+**¿Qué pasa si corro la actualización sin haber cargado las cápitas del mes?**
+Avisa que el período no tiene cápitas cargadas y no hace nada.
 
 **¿Por qué un jubilado no aparece en la hoja Casos?**
 Puede pasar por varias razones:
@@ -140,9 +147,6 @@ Puede pasar por varias razones:
 - solo tiene la afiliación de jubilados y no está dado de alta como titular: no figura en ningún lado;
 - no está en lo cargado y su afiliación principal no es la de jubilados: el proceso no lo revisa;
 - es un familiar: los familiares solo se cuentan.
-
-**¿Por qué el contador Leídos da más que la cantidad de jubilados?**
-Porque cuenta las dos vueltas: quien tiene la afiliación principal de jubilados y además está en lo cargado se cuenta dos veces. También se cuenta dos veces quien figura en cápitas y en judicializados.
 
 **¿Por qué la fecha de nacimiento sale vacía en algunos renglones del listado?**
 Del archivo de cápitas no se toma la fecha de nacimiento, igual que hasta ahora. En los judicializados sí aparece. Si la necesitan en el listado, hay que pedirlo como cambio.

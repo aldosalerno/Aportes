@@ -19,8 +19,11 @@ public sealed record FilaJubilado(
     bool Judicial,
     int? Edad = null);
 
-/// <summary>Lo que pide la pantalla del 017: período AAAAMM, el txt de cápitas y, si ANSES lo mandó, el de judicializados.</summary>
-public sealed record ArchivosJubilados(string Periodo, byte[] Capitas, byte[]? Judicializados);
+/// <summary>
+/// Lo que piden las pantallas de jubilados (pasos separados, como el Clarion): período AAAAMM y, en las
+/// dos cargas, el txt (cápitas o judicializados). La actualización y los listados solo piden el período.
+/// </summary>
+public sealed record EntradaJubilados(string Periodo, byte[]? Txt);
 
 public sealed class LecturaJubilados
 {

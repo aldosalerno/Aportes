@@ -14,7 +14,7 @@ public sealed class ResultadoProceso
     public List<string> Lineas { get; } = [];
     public List<CasoProceso> Casos { get; } = [];
 
-    /// <summary>017: la carga de jubilados para los dos listados por filial.</summary>
+    /// <summary>017L: lo cargado del período para los dos listados por filial.</summary>
     public ListadoJubilados? Jubilados { get; set; }
 
     private readonly Dictionary<(decimal Cuil, decimal? Cuit, string Dato), CasoProceso> _casosPorClave = new();
@@ -98,8 +98,8 @@ public sealed class ContextoEjecucion
     public string? PeriodoCorte { get; init; }
     public bool AplicarSr1ConPrimario { get; init; }
 
-    /// <summary>017: período y los txt de la carga de jubilados.</summary>
-    public ArchivosJubilados? Jubilados { get; init; }
+    /// <summary>Jubilados (017C, 017J, 017, 017L): período y, en las cargas, el txt.</summary>
+    public EntradaJubilados? Jubilados { get; init; }
 
     /// <summary>Usuario logueado que corre el proceso (017: sCodUsuario del vínculo que se crea).</summary>
     public string? Usuario { get; init; }

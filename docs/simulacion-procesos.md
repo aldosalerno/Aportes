@@ -79,16 +79,16 @@ Es el texto que se ve en pantalla. Arranca con una cabecera (nombre, menú, text
 
 ## 017 · Jubilados
 
-Desde el 22/12/2026 hace en un solo proceso lo que antes eran dos programas: la carga del Clarion `Jubilados.exe` y el `aportes017`.
+Desde el 23/12/2026 son cuatro opciones del menú Procesos, separadas como en el Clarion (las dos cargas del `Jubilados.exe`, el `aportes017` y los listados). Cada una se corre cuando corresponde: las cargas, cuando llega su archivo. Todas piden el período de la cápita (AAAAMM).
 
-- **Se pide:** el período de la cápita (AAAAMM) y el txt de cápitas, obligatorios, y el txt de judicializados solo si ANSES lo mandó.
-- **Carga de cápitas y después de judicializados:** lee los txt con el formato del Clarion. Corriendo de verdad, graba en la tabla `Jubilados` (WebDB): borra el período y lo vuelve a cargar, como el Clarion. En la simulación no graba. Si no se elige el txt de judicializados, quedan los judicializados del período que ya están en la tabla. Si un CUIL se repite en el txt de judicializados, toma el primero y avisa en el registro, sin cortar. Si un txt elegido no trae ningún renglón válido, da un error y se detiene.
-- **Listados:** dos PDF, "Distribución filiales" (el detalle de cada beneficiario por filial, con el total de la filial y el total de la rendición) y "Totales por filial". Incluyen cápitas y judicializados del período. La filial es la del vínculo principal con jubilados; sin ese vínculo va a la 01.00.
-- **Primera pasada:** quien tiene el vínculo principal de jubilados y no está en la carga del período pasa a 20.
-- **Segunda pasada:** cada titular de la carga pasa a 1 si tiene cápita, o a 20 si no.
-- **Último aporte:** siempre el período de la cápita, también al crear el vínculo (decisión del 22/12/2026; el Clarion ponía el mes de hoy).
-- **Omitidos:** CUIL del archivo que no existe en Titular, con una línea en el registro.
-- **No figura en el listado:** el alta o actualización del vínculo jubilados en `TitularPadron` (`sUltAporte`) y los familiares.
+- **Jubilados: carga de cápitas** (pide el txt de cápitas) y **Jubilados: carga de judicializados** (pide el txt de judicializados, solo cuando ANSES lo manda): leen el txt con el formato del Clarion y le ponen a cada renglón la filial del vínculo principal con jubilados (sin ese vínculo, la 01.00). Corriendo de verdad, reemplazarían las cápitas o los judicializados del período en la tabla `Jubilados` (WebDB). **En la simulación no graban:** informan cuántos renglones leyeron y el total. Si un CUIL se repite en judicializados, toma el primero y avisa, sin cortar. Si el txt no trae ningún renglón válido, da un error.
+- **Jubilados: actualización:** trabaja con lo cargado en la tabla `Jubilados` para el período indicado (cápitas y, si se cargaron, judicializados). Como las cargas de la web solo simulan, hoy usa lo que cargó el área con el Clarion. Si el período no tiene cápitas cargadas, avisa y no hace nada; si no tiene judicializados, avisa con una línea "ATENCIÓN".
+  - **Primera pasada:** quien tiene el vínculo principal de jubilados y no está en la carga del período pasa a 20.
+  - **Segunda pasada:** cada titular de la carga pasa a 1 si tiene cápita, o a 20 si no.
+  - **Último aporte:** siempre el período, también al crear el vínculo (decisión del 22/12/2026; el Clarion ponía el mes de hoy).
+  - **Omitidos:** CUIL de la carga que no existe en Titular, con una línea en el registro.
+  - **No figura en el listado:** el alta o actualización del vínculo jubilados en `TitularPadron` (`sUltAporte`) y los familiares.
+- **Jubilados: listados:** con lo cargado en la tabla para el período, los dos PDF "Distribución filiales" (el detalle de cada beneficiario por filial, con el total de la filial y el total de la rendición) y "Totales por filial". Se descargan con sus botones al terminar. No cambia nada.
 
 ## 023 · Actualiza ULT_Periodo Aporte
 
@@ -166,7 +166,7 @@ Cada proceso es un ensayo: revisa a las personas de su grupo y anota qué le cam
 | 002 | Quién tiene aportes al día y quién no. No toca a jubilados, personal doméstico, monotributistas, adherentes ni desempleados, y no da altas. |
 | 009 | Adherentes: al día, con deuda leve o sin cobertura, según las cuotas pagas. |
 | 015 | Gente marcada "sin aportes" que en realidad tiene un aporte reciente. |
-| 017 | Jubilados que están o no están en la carga de cápitas y judicializados del período, y si tienen cápita. |
+| 017 | Jubilados: actualización. Jubilados que están o no están en lo cargado del período (cápitas y judicializados), y si tienen cápita. Las cargas y los listados no tienen casos. |
 | 023 | Corrige el "último mes con aporte" guardado de cada persona. |
 | 025 | Desempleados con o sin cápita; da de baja a familiares sin cápita. |
 | 027 | Monotributistas a los que les falta algún pago. |
